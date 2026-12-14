@@ -567,7 +567,7 @@ struct ChangelogScriptTests {
 
 // MARK: - Staging a real disk image (opt-in)
 
-/// `REFBIN_UPDATE_DMG=dist/Refbin-1.0.0-arm64.dmg swift test --filter UpdateStagingTests`
+/// `REFBIN_UPDATE_DMG=dist/Refbin-1.0.0-arm64.dmg swift test --package-path Packages/RefbinCore --filter UpdateStagingTests`
 /// mounts a DMG built by scripts/package_dmg.sh, copies Refbin out of it and verifies it,
 /// as the in-app updater does. Off by default: it needs a built disk image.
 @Suite("Staging a real disk image", .enabled(if: ProcessInfo.processInfo.environment["REFBIN_UPDATE_DMG"] != nil))
