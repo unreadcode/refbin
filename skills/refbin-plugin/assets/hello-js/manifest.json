@@ -1,0 +1,14 @@
+{
+  "id": "com.example.hello-js",
+  "name": { "en": "Hello (JavaScript)", "zh-Hans": "你好（JavaScript）", "zh-Hant": "你好（JavaScript）" },
+  "description": "Starter template for a JavaScript plugin.",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "engine": "javascript",
+  "main": "main.js",
+  "permissions": ["selection"],
+  "commands": [
+    { "id": "count", "title": { "en": "Count Selection", "zh-Hans": "统计所选项目", "zh-Hant": "統計所選項目" } },
+    { "id": "rate", "title": { "en": "Rate…", "zh-Hans": "评分…", "zh-Hant": "評分…" } }
+  ]
+}

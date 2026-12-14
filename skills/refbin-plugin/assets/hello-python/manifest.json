@@ -1,0 +1,15 @@
+{
+  "id": "com.example.hello-python",
+  "name": { "en": "Hello (Python)", "zh-Hans": "你好（Python）", "zh-Hant": "你好（Python）" },
+  "description": "Starter template for a process plugin written in Python.",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "engine": "process",
+  "main": "main.py",
+  "process": { "interpreter": "/usr/bin/python3", "idleTimeout": 20 },
+  "permissions": ["selection", "cli"],
+  "commands": [
+    { "id": "count", "title": { "en": "Count Selection", "zh-Hans": "统计所选项目", "zh-Hant": "統計所選項目" } },
+    { "id": "tag-by-format", "title": { "en": "Tag by Format", "zh-Hans": "按格式添加标签", "zh-Hant": "依格式加上標籤" }, "batch": true }
+  ]
+}

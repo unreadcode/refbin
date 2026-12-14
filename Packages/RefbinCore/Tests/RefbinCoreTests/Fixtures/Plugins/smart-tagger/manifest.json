@@ -1,0 +1,26 @@
+{
+  "id": "org.refbin.samples.smart-tagger",
+  "name": { "en": "Smart Tagger", "zh-Hans": "智能标签", "zh-Hant": "智慧標籤" },
+  "description": {
+    "en": "Test fixture for the JavaScript engine (engine A): tags items by orientation in a batch and edits tags in a native panel.",
+    "zh-Hans": "JavaScript 示范插件（引擎 A）：按方向批量添加标签，并在原生面板中编辑标签。",
+    "zh-Hant": "JavaScript 示範外掛（引擎 A）：依方向批次加上標籤，並在原生面板中編輯標籤。"
+  },
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "author": "Refbin",
+  "engine": "javascript",
+  "main": "main.js",
+  "permissions": ["selection"],
+  "commands": [
+    {
+      "id": "orientation-tags",
+      "title": { "en": "Tag by Orientation", "zh-Hans": "按方向添加标签", "zh-Hant": "依方向加上標籤" },
+      "batch": true
+    },
+    {
+      "id": "tag-panel",
+      "title": { "en": "Edit Tags…", "zh-Hans": "编辑标签…", "zh-Hant": "編輯標籤…" }
+    }
+  ]
+}

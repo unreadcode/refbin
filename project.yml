@@ -1,0 +1,136 @@
+name: Refbin
+
+options:
+  bundleIdPrefix: org.refbin
+  developmentLanguage: en
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "14.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: "$(ARCHS_STANDARD)"
+    DEAD_CODE_STRIPPING: YES
+
+packages:
+  RefbinCore:
+    path: Packages/RefbinCore
+  RefbinMCP:
+    path: Packages/RefbinMCP
+
+targets:
+  Refbin:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: UI
+      - path: Resources
+    dependencies:
+      - package: RefbinCore
+      # Vision runs in this helper so its models never stay resident in the app.
+      - target: RefbinAnalyzer
+        embed: true
+        codeSign: true
+      # MCP server for AI assistants, run by MCP clients (Contents/Helpers/refbin-mcp).
+      - target: refbin-mcp
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant]
+        CFBundleDisplayName: Refbin
+        CFBundleName: Refbin
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.graphics-design
+        LSMinimumSystemVersion: "14.0"
+        NSHumanReadableCopyright: "Copyright © 2026 Refbin contributors. GPL-3.0."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.refbin.Refbin
+        PRODUCT_NAME: Refbin
+        # Resources/Assets.xcassets/AppIcon.appiconset, drawn by Tools/AppIcon/RenderAppIcon.swift.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Distributed via GitHub Releases + Homebrew (Developer ID + notarization), not the Mac App Store.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        GENERATE_INFOPLIST_FILE: NO
+        COMBINE_HIDPI_IMAGES: YES
+
+  RefbinAnalyzer:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: AnalyzerService
+    dependencies:
+      - package: RefbinCore
+    info:
+      path: AnalyzerService/Info.plist
+      properties:
+        CFBundleDisplayName: Refbin Analyzer
+        CFBundleName: RefbinAnalyzer
+        CFBundlePackageType: XPC!
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "14.0"
+        XPCService:
+          ServiceType: Application
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.refbin.Refbin.Analyzer
+        PRODUCT_NAME: RefbinAnalyzer
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  refbin-mcp:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Packages/RefbinMCP/Sources/refbin-mcp
+    dependencies:
+      - package: RefbinMCP
+        product: RefbinMCPKit
+    settings:
+      base:
+        PRODUCT_NAME: refbin-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: org.refbin.Refbin.mcp
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES
+        DEAD_CODE_STRIPPING: YES
+
+schemes:
+  Refbin:
+    build:
+      targets:
+        Refbin: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      # Tests assert English messages; run them in English whatever the Mac's language.
+      language: en
+      region: US
+      targets:
+        - package: RefbinCore/RefbinCoreTests
+        # RefbinMCPTests run with `swift test` in Packages/RefbinMCP: they need the package's own
+        # refbin-mcp executable, which would collide with the app's helper target here.
+    archive:
+      config: Release

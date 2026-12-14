@@ -1,0 +1,28 @@
+{
+  "id": "org.refbin.samples.palette-board",
+  "name": { "en": "Palette Board", "zh-Hans": "色板看板", "zh-Hant": "色票看板" },
+  "description": {
+    "en": "Test fixture for the process engine (engine B): a Python program over JSON-RPC that shows the selection's colours on a web canvas and summarizes items.",
+    "zh-Hans": "进程示范插件（引擎 B）：通过 JSON-RPC 通信的 Python 程序，在网页画布上展示所选项目的颜色，并汇总项目信息。",
+    "zh-Hant": "程序示範外掛（引擎 B）：透過 JSON-RPC 通訊的 Python 程式，在網頁畫布上展示所選項目的顏色，並彙總項目資訊。"
+  },
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "author": "Refbin",
+  "engine": "process",
+  "main": "plugin.py",
+  "process": { "interpreter": "/usr/bin/python3", "idleTimeout": 20 },
+  "canvas": { "entry": "canvas/index.html", "width": 760, "height": 540 },
+  "permissions": ["selection", "cli"],
+  "commands": [
+    {
+      "id": "palette-board",
+      "title": { "en": "Open Palette Board", "zh-Hans": "打开色板看板", "zh-Hant": "打開色票看板" }
+    },
+    {
+      "id": "summary",
+      "title": { "en": "Summarize Selection", "zh-Hans": "汇总所选项目", "zh-Hant": "彙總所選項目" },
+      "batch": true
+    }
+  ]
+}
