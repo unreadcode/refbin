@@ -123,6 +123,8 @@ final class AppModel {
     // MARK: Dropzone & global shortcut
 
     let dropzone = DropzoneController()
+    /// Checks GitHub Releases for new versions (Refbin › Check for Updates…).
+    let updates = UpdateController()
     private(set) var dropzoneHotKey: HotKeySpec? = HotKeySpec.load()
     private(set) var hotKeyRegistrationFailed = false
 

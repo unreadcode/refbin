@@ -7,6 +7,14 @@ struct AppCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                openWindow(id: UpdateView.windowID)
+                model.updates.checkForUpdates(userInitiated: true)
+            }
+            .disabled(model.updates.phase.isBusy)
+        }
+
         CommandGroup(replacing: .newItem) {
             Button("Mount Folder…") { model.mountFolder() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])

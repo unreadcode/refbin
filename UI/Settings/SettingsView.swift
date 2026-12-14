@@ -41,6 +41,7 @@ private struct GeneralSettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showMenuBarIcon") private var showMenuBarIcon = true
     @AppStorage(AppAppearance.defaultsKey) private var appearance = AppAppearance.system
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var model = model
@@ -73,6 +74,27 @@ private struct GeneralSettingsView: View {
                 Toggle("Show Refbin in the menu bar", isOn: $showMenuBarIcon)
             } footer: {
                 Text("The dropzone floats above all windows. Drop files, folders or images from a browser onto it to add them to the current folder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                @Bindable var updates = model.updates
+                Toggle("Automatically check for updates", isOn: $updates.automaticallyChecks)
+                LabeledContent {
+                    Button("Check for Updates") {
+                        openWindow(id: UpdateView.windowID)
+                        model.updates.checkForUpdates(userInitiated: true)
+                    }
+                    .disabled(model.updates.phase.isBusy || model.updates.phase == .checking)
+                } label: {
+                    Text("Refbin \(model.updates.currentVersion)")
+                    if let lastCheck = model.updates.lastCheck {
+                        Text("Last checked \(lastCheck.formatted(.relative(presentation: .named)))")
+                    }
+                }
+            } footer: {
+                Text("Refbin asks GitHub for new releases at most once a day. Nothing else is sent.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

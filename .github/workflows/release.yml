@@ -1,0 +1,199 @@
+# Builds, tests and packages Refbin, then publishes a GitHub Release.
+#
+# - Push a tag "vX.Y.Z" whose version matches CFBundleShortVersionString in project.yml and has a
+#   "## [X.Y.Z]" section in CHANGELOG.md: the release is created with that section (Chinese, then
+#   English) as its notes and the DMG and its .sha256 attached.
+# - Run it by hand (Actions › Release › Run workflow) with an existing tag to (re)publish that
+#   release, or with no tag to build and test only; the DMG is then kept as a workflow artifact.
+#
+# Signing is optional. Without these secrets the app is ad-hoc signed (see README › Install):
+#   DEVELOPER_ID_P12           base64 of a .p12 holding the "Developer ID Application" certificate
+#   DEVELOPER_ID_P12_PASSWORD  its password
+#   NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-specific)  to notarize as well
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. v1.0.0. Leave empty to build and test without publishing."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.ref_name || inputs.tag || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # macOS 27 with Xcode 27 (Swift 6). https://github.com/actions/runner-images
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      CI: "true"
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      HAS_SIGNING: ${{ secrets.DEVELOPER_ID_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.NOTARY_APPLE_ID != '' }}
+      # Never wait on Finder for more than this; package_dmg.sh falls back to a plain window.
+      LAYOUT_TIMEOUT: "90"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG != '' && format('refs/tags/{0}', env.TAG) || github.ref }}
+
+      - name: Resolve the version
+        id: version
+        run: |
+          version=$(sed -n 's/^ *CFBundleShortVersionString: "\(.*\)"$/\1/p' project.yml | head -1)
+          [[ -n "$version" ]] || { echo "::error::CFBundleShortVersionString not found in project.yml"; exit 1; }
+          if [[ -n "$TAG" && "$TAG" != "v$version" ]]; then
+            echo "::error::Tag $TAG does not match version $version in project.yml (expected v$version)."
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "Version $version${TAG:+, tag $TAG}"
+
+      - name: Extract the release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p build
+          if ! ./scripts/changelog_section.sh "$VERSION" >build/changelog-section.md; then
+            if [[ -n "$TAG" ]]; then
+              echo "::error::CHANGELOG.md has no notes for $VERSION. Add a \"## [$VERSION]\" section."
+              exit 1
+            fi
+            echo "_No CHANGELOG.md entry for $VERSION yet._" >build/changelog-section.md
+          fi
+
+      - name: Show the toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Test RefbinCore
+        working-directory: Packages/RefbinCore
+        run: swift test
+
+      - name: Test RefbinMCP
+        working-directory: Packages/RefbinMCP
+        run: swift test
+
+      - name: Import the Developer ID certificate
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(uuidgen)
+          echo "$P12" | base64 --decode >"$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)
+          [[ -n "$identity" ]] || { echo "::error::No Developer ID Application identity in the certificate."; exit 1; }
+          echo "SIGN_IDENTITY=$identity" >>"$GITHUB_ENV"
+
+      - name: Store notarization credentials
+        if: env.HAS_SIGNING == 'true' && env.HAS_NOTARY == 'true'
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          xcrun notarytool store-credentials refbin-ci --apple-id "$NOTARY_APPLE_ID" \
+            --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" \
+            --keychain "$RUNNER_TEMP/signing.keychain-db"
+          echo "NOTARY_PROFILE=refbin-ci" >>"$GITHUB_ENV"
+
+      - name: Build and package the DMG
+        timeout-minutes: 40
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/package_dmg.sh "$VERSION"
+
+      - name: Verify the checksum
+        working-directory: dist
+        run: shasum -a 256 -c "Refbin-${{ steps.version.outputs.version }}-arm64.dmg.sha256"
+
+      - name: Keep the DMG as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Refbin-${{ steps.version.outputs.version }}-arm64
+          path: |
+            dist/Refbin-${{ steps.version.outputs.version }}-arm64.dmg
+            dist/Refbin-${{ steps.version.outputs.version }}-arm64.dmg.sha256
+          if-no-files-found: error
+
+      - name: Write the release notes
+        if: env.TAG != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dmg="Refbin-$VERSION-arm64.dmg"
+          {
+            cat build/changelog-section.md
+            echo
+            echo "---"
+            echo
+            echo "### 安装 · Install"
+            echo
+            echo "下载 \`$dmg\`，打开后把 Refbin 拖到“应用程序”文件夹。需要 macOS 14 或更高版本，适用于 Apple 芯片的 Mac。"
+            echo
+            echo "Download \`$dmg\`, open it and drag Refbin to Applications. Requires macOS 14 or later on Apple silicon."
+            if [[ -z "${NOTARY_PROFILE:-}" ]]; then
+              echo
+              echo "这个版本没有经过公证。如果 macOS 提示无法打开 Refbin，请运行："
+              echo
+              echo "This build is not notarized. If macOS says Refbin \"can't be opened\", run:"
+              echo
+              echo '```sh'
+              echo "xattr -dr com.apple.quarantine /Applications/Refbin.app"
+              echo '```'
+            fi
+            echo
+            echo "### 校验下载 · Verify the download"
+            echo
+            echo '```sh'
+            echo "shasum -a 256 -c $dmg.sha256"
+            echo '```'
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 "dist/$dmg.sha256")\`"
+          } >build/release-notes.md
+          cat build/release-notes.md
+
+      - name: Publish the GitHub Release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          assets=("dist/Refbin-$VERSION-arm64.dmg" "dist/Refbin-$VERSION-arm64.dmg.sha256")
+          prerelease=()
+          [[ "$VERSION" == *-* ]] && prerelease=(--prerelease)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Refbin $VERSION" --notes-file build/release-notes.md "${prerelease[@]}"
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" --verify-tag --title "Refbin $VERSION" \
+              --notes-file build/release-notes.md "${prerelease[@]}"
+          fi
+
+      - name: Remove the signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

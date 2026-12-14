@@ -82,6 +82,8 @@ struct ContentView: View {
         .toolbar { toolbarContent }
         .onAppear {
             model.openWindowHandler = { [openWindow] in openWindow(id: $0) }
+            model.updates.presentWindow = { [openWindow] in openWindow(id: UpdateView.windowID) }
+            model.updates.start()
             #if DEBUG
             PerfProbe.toggleInspectorAction = { [model] in model.isInspectorPresented.toggle() }
             PerfProbe.isInspectorPresented = { [model] in model.isInspectorPresented }

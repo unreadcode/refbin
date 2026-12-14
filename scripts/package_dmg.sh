@@ -12,6 +12,15 @@
 #   NOTARY_PROFILE  notarytool keychain profile (xcrun notarytool store-credentials). Needs
 #                   SIGN_IDENTITY; the DMG is then notarized and stapled.
 #   TITLEBAR_HEIGHT Finder title bar height used to size the window (default 28).
+#   REFBIN_DMG_LAYOUT  auto (default), finder or skip. The styled window (background, icon
+#                   positions) is laid out by Finder through AppleScript. auto tries it with a time
+#                   limit and falls back to a plain window when Finder can't be reached (no desktop
+#                   session, no automation permission), as on CI; finder makes that a failure;
+#                   skip never asks Finder.
+#   LAYOUT_TIMEOUT  Seconds to wait for Finder (default 60, or 90 when CI is set).
+#
+# Writes dist/Refbin-<version>-arm64.dmg and its checksum, dist/Refbin-<version>-arm64.dmg.sha256
+# (shasum -a 256 format, so `shasum -a 256 -c` verifies it).
 #
 # Needs Xcode, XcodeGen, and permission for this terminal to control Finder (to lay out the window).
 set -euo pipefail
@@ -30,11 +39,37 @@ WINDOW_W=660 WINDOW_H=420
 APP_X=170 APP_Y=240 APPLICATIONS_X=490 APPLICATIONS_Y=240
 ICON_SIZE=128
 TITLEBAR_HEIGHT="${TITLEBAR_HEIGHT:-28}"
+DMG_LAYOUT="${REFBIN_DMG_LAYOUT:-auto}"
+if [[ -n "${CI:-}" ]]; then LAYOUT_TIMEOUT="${LAYOUT_TIMEOUT:-90}"; else LAYOUT_TIMEOUT="${LAYOUT_TIMEOUT:-60}"; fi
 
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
+warn() { printf '\033[33mwarning:\033[0m %s\n' "$*" >&2; }
+
+# Runs a command, killing it after $1 seconds. Returns its status, or 124 on timeout.
+run_with_timeout() {
+    local seconds=$1 pid watcher status flag
+    shift
+    flag=$(mktemp -t refbin-timeout)
+    rm -f "$flag"
+    "$@" &
+    pid=$!
+    ( sleep "$seconds"; touch "$flag"; kill -TERM "$pid" 2>/dev/null; sleep 2; kill -KILL "$pid" 2>/dev/null ) &
+    watcher=$!
+    status=0
+    wait "$pid" 2>/dev/null || status=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    if [[ -e "$flag" ]]; then
+        rm -f "$flag"
+        status=124
+    fi
+    return "$status"
+}
+
 [[ -n "${NOTARY_PROFILE:-}" && -z "${SIGN_IDENTITY:-}" ]] && fail "NOTARY_PROFILE needs SIGN_IDENTITY."
+case "$DMG_LAYOUT" in auto|finder|skip) ;; *) fail "REFBIN_DMG_LAYOUT must be auto, finder or skip." ;; esac
 for tool in xcodegen xcodebuild hdiutil ditto tiffutil iconutil codesign; do
     command -v "$tool" >/dev/null || fail "$tool not found."
 done
@@ -153,7 +188,7 @@ trap detach EXIT
 [[ -d "$MOUNT" ]] || fail "the image did not mount at $MOUNT."
 
 left=200 top=120
-osascript <<APPLESCRIPT
+cat >"$WORK/layout.applescript" <<APPLESCRIPT
 tell application "Finder"
     tell disk "$VOLUME_NAME"
         open
@@ -188,15 +223,32 @@ end tell
 APPLESCRIPT
 
 # Finder writes .DS_Store lazily: wait until it exists and stops changing.
-previous=""
-for _ in $(seq 1 30); do
-    current=$(stat -f '%z %m' "$MOUNT/.DS_Store" 2>/dev/null || true)
-    [[ -n "$current" && "$current" == "$previous" ]] && break
-    previous="$current"
-    sleep 1
-done
-[[ -f "$MOUNT/.DS_Store" ]] || fail "Finder did not write .DS_Store; allow this terminal to control Finder and retry."
-echo "  .DS_Store written ($(stat -f %z "$MOUNT/.DS_Store") bytes)"
+wait_for_ds_store() {
+    local previous="" current
+    for _ in $(seq 1 30); do
+        current=$(stat -f '%z %m' "$MOUNT/.DS_Store" 2>/dev/null || true)
+        [[ -n "$current" && "$current" == "$previous" ]] && return 0
+        previous="$current"
+        sleep 1
+    done
+    [[ -f "$MOUNT/.DS_Store" ]]
+}
+
+laid_out=false
+if [[ "$DMG_LAYOUT" == skip ]]; then
+    echo "  skipped (REFBIN_DMG_LAYOUT=skip): plain window"
+elif [[ "$(launchctl managername 2>/dev/null || true)" != "Aqua" && "$DMG_LAYOUT" == auto ]]; then
+    warn "no desktop session (launchctl managername is not Aqua); the window keeps the plain layout."
+elif run_with_timeout "$LAYOUT_TIMEOUT" osascript "$WORK/layout.applescript" && wait_for_ds_store; then
+    laid_out=true
+    echo "  .DS_Store written ($(stat -f %z "$MOUNT/.DS_Store") bytes)"
+else
+    [[ "$DMG_LAYOUT" == finder ]] && fail "Finder did not lay out the window; allow this terminal to control Finder and retry."
+    warn "Finder did not lay out the window within ${LAYOUT_TIMEOUT}s; the window keeps the plain layout."
+    # Whatever Finder half-wrote would show a broken window; start from a clean slate.
+    rm -f "$MOUNT/.DS_Store"
+    osascript -e "tell application \"Finder\" to close (every window whose name is \"$VOLUME_NAME\")" >/dev/null 2>&1 &
+fi
 
 # The volume icon goes in after Finder is done with the window, which otherwise drops it.
 ditto "$WORK/VolumeIcon.icns" "$MOUNT/.VolumeIcon.icns"
@@ -234,9 +286,12 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
 fi
 hdiutil verify -quiet "$OUTPUT"
 
+( cd "$DIST" && shasum -a 256 "$(basename "$OUTPUT")" >"$(basename "$OUTPUT").sha256" )
+
 step "Done"
 echo "  $OUTPUT"
 echo "  size    $(du -h "$OUTPUT" | cut -f1 | tr -d ' ')  ($(stat -f %z "$OUTPUT") bytes)"
-echo "  sha256  $(shasum -a 256 "$OUTPUT" | cut -d' ' -f1)"
+echo "  sha256  $(cut -d' ' -f1 "$OUTPUT.sha256")  ($(basename "$OUTPUT").sha256)"
+$laid_out || echo "  note: plain window layout (Finder was not used); the DMG installs the same way."
 [[ -z "${SIGN_IDENTITY:-}" ]] && echo "  note: ad-hoc signed; set SIGN_IDENTITY and NOTARY_PROFILE for a public release."
 exit 0

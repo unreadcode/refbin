@@ -1,0 +1,132 @@
+# 更新日志 · Changelog
+
+Refbin 的所有重要变更都记录在这个文件里。每个版本先写中文，再写英文，两种语言都会出现在
+GitHub Release 和 Refbin 的更新窗口里。
+
+All notable changes to Refbin are documented in this file, in Simplified Chinese and English.
+Each version lists the Chinese notes first, then the English ones; both appear in the GitHub
+Release and in Refbin's update window.
+
+格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-14
+
+Refbin 的第一个公开版本：一个原生的 Mac 素材库，用来收集图片、视频、字体等各种参考资料。
+需要 macOS 14 或更高版本，适用于 Apple 芯片的 Mac。
+
+### 新增
+
+#### 资源库
+- 挂载任意文件夹，原地浏览，不复制也不移动文件。在访达里重命名或移动文件后，标签、评分和备注
+  会跟着文件走，即使当时 Refbin 没有运行。
+- 托管资源库：文件复制到一个可随身携带的文件夹里统一管理。
+- 导入 Eagle `.library`，保留文件夹结构、标签、评分、备注和来源网址。原资源库只读不写。
+- 废纸篓（可恢复）、重复项检查（完全相同和视觉相似），以及可保存颜色、标签、评分、格式、
+  尺寸任意组合的智能文件夹。
+
+#### 浏览
+- 四种布局：瀑布流、等高行、网格和列表（⌘1–⌘4），缩略图大小可调。
+- 空格键快速查看；全尺寸查看器支持缩放、旋转、翻转和取色。
+- 检查器：评分、标签、备注、来源网址、主色和识别出的文字。
+- 透明图片显示棋盘格底；支持浅色和深色外观。
+
+#### 搜索
+- 在本机识别图片里的文字并可搜索，支持中文和英文。
+- 查找相似图片；把图片拖到搜索框即可以图搜图；按颜色、标签、评分、格式、备注和来源筛选。
+- ⌘K 命令面板，可跳转文件夹、资源库、布局、颜色和命令。中文标题支持拼音匹配。
+
+#### 收集与导出
+- 从访达或浏览器拖入；⌘V 粘贴（保留来源网址）；或在任意 App 里拖到悬浮收集框（⌃⌥D）。
+- 在本机抠图，一张或一百张都行。可拷贝透明 PNG，或存到原图旁边。
+- 色板看板：把所选素材的颜色拷贝为 CSS 变量、Tailwind 配置、SwiftUI 代码或 SVG 色卡。
+- 导出为 PNG、JPG、WebP 或 HEIC，并预估文件大小。默认移除 GPS 和相机信息。支持批量重命名
+  和批量打标签。
+
+#### AI 与扩展
+- 内置 MCP 服务器 RefbinMCP：Claude、Cursor、Codex 等助手可以搜索、导入、打标签和整理资源库。
+  允许移到废纸篓；永久删除必须在 Refbin 里通过触控 ID 或密码确认。
+- Agent Skill（`skills/refbin-plugin`）：教助手编写并校验插件。
+- 插件可用 JavaScript 编写并带原生面板，也可以用任何语言通过 JSON-RPC 编写。
+- 本地 REST API，只监听 `127.0.0.1`，由令牌保护。
+
+#### App
+- 通过“Refbin › 检查更新…”手动检查更新，或在“设置 › 通用”里开启自动检查。更新从 GitHub
+  Releases 下载，校验 SHA-256 和代码签名后原地安装。
+- 支持英文、简体中文和繁体中文。
+
+### 性能
+
+在 Apple M4 Mac 上用 Release 构建实测：
+
+- 空闲时内存约 75 MB。图像分析在辅助进程里进行，完成后自动退出。
+- 两万项文字检索 1–5 毫秒；按颜色和相似度查询约 20 毫秒。
+- 索引一万个文件（含校验和与缩略图）约 7 秒。
+
+---
+
+The first public release of Refbin, a native Mac library for the images, videos, fonts and
+other references you collect. Requires macOS 14 or later on Apple silicon.
+
+### Added
+
+#### Libraries
+- Mount any folder and browse it in place: nothing is copied or moved. Tags, ratings and
+  notes follow files that are renamed or moved in Finder, even while Refbin is closed.
+- Managed libraries that keep their own copies in a portable folder.
+- Import an Eagle `.library` with its folder tree, tags, ratings, notes and source URLs.
+  The original library is only read.
+- Trash with restore, duplicates review (exact and visual) and smart folders that save any
+  combination of colour, tags, rating, format and size.
+
+#### Browsing
+- Four layouts: masonry, justified rows, grid and list (⌘1–⌘4), with a thumbnail size slider.
+- Quick Look with Space and a full-size viewer that zooms, rotates, flips and picks colours.
+- Inspector with rating, tags, notes, source URL, dominant colours and recognised text.
+- A checkerboard behind transparent images, and light and dark appearance.
+
+#### Search
+- Text inside images is recognised on device and searchable, in English and Chinese.
+- Find similar images, search by dropping an image on the search field, and filter by colour,
+  tags, rating, format, notes and source.
+- ⌘K command palette for folders, libraries, layouts, colours and commands. Chinese titles
+  also match pinyin.
+
+#### Collecting and exporting
+- Drag from Finder or a browser, paste with ⌘V (the source URL is kept), or drop onto the
+  floating collector (⌃⌥D) from any app.
+- Remove the background of one image or a hundred, on device. Copy a transparent PNG or save it
+  next to the original.
+- Palette Board: the colours of a selection, copied as CSS variables, a Tailwind config,
+  SwiftUI code or an SVG swatch card.
+- Export to PNG, JPG, WebP or HEIC with an estimated size. GPS and camera data are removed by
+  default. Batch rename and batch tagging.
+
+#### AI and extensions
+- RefbinMCP, a built-in MCP server: Claude, Cursor, Codex and other assistants can search,
+  import, tag and tidy the library. Moving to the trash is allowed; permanent deletion always
+  waits for Touch ID or your password in Refbin.
+- Agent Skill (`skills/refbin-plugin`) that teaches an assistant to write and validate plugins.
+- Plugins in JavaScript with a native panel, or in any language over JSON-RPC.
+- Local REST API on `127.0.0.1`, protected by a token.
+
+#### App
+- Check for updates from Refbin › Check for Updates… or automatically (Settings › General).
+  Updates are downloaded from GitHub Releases, verified against their SHA-256 checksum and
+  signature, and installed in place.
+- English, Simplified Chinese and Traditional Chinese.
+
+### Performance
+
+Measured on an Apple M4 Mac with a Release build:
+
+- About 75 MB of memory at idle. Image analysis runs in a helper that quits when it is done.
+- 1–5 ms to search the text of 20,000 items; colour and similarity queries in about 20 ms.
+- 7 s to index 10,000 files, including checksums and thumbnails.
+
+[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/unreadcode/Refbin/releases/tag/v1.0.0

@@ -289,6 +289,54 @@
         }
       }
     },
+    "GitHub answered with an error (HTTP %lld).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 返回了错误（HTTP %lld）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 回傳了錯誤（HTTP %lld）。"
+          }
+        }
+      }
+    },
+    "GitHub is limiting requests from this network. Try again in an hour.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 正在限制来自这个网络的请求，请一小时后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 正在限制來自這個網路的請求，請一小時後再試。"
+          }
+        }
+      }
+    },
+    "GitHub’s answer could not be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 GitHub 的响应。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 GitHub 的回應。"
+          }
+        }
+      }
+    },
     "Grid": {
       "localizations": {
         "zh-Hans": {
@@ -737,6 +785,22 @@
         }
       }
     },
+    "Refbin can’t replace itself in “%@” because you don’t have permission to change that folder. Download the update and drag it to the Applications folder yourself, or ask an administrator.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你没有修改“%@”文件夹的权限，Refbin 无法在那里替换自身。请自行下载更新并拖到“应用程序”文件夹，或联系管理员。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你沒有修改「%@」檔案夾的權限，Refbin 無法在那裡取代自身。請自行下載更新並拖到「應用程式」檔案夾，或聯絡管理員。"
+          }
+        }
+      }
+    },
     "Refbin does not support the format of “%@”.": {
       "localizations": {
         "zh-Hans": {
@@ -749,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refbin 不支援「%@」的格式。"
+          }
+        }
+      }
+    },
+    "Refbin is running from a disk image or a read-only volume. Drag it to the Applications folder, open it from there, and check again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 正从磁盘映像或只读宗卷运行。请把它拖到“应用程序”文件夹，从那里打开后再检查更新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 正從磁碟映像檔或唯讀卷宗執行。請把它拖到「應用程式」檔案夾，從那裡開啟後再檢查更新。"
           }
         }
       }
@@ -913,6 +993,22 @@
         }
       }
     },
+    "The app in the disk image is not Refbin (“%@”).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘映像里的 App 不是 Refbin（“%@”）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁碟映像檔裡的 App 不是 Refbin（「%@」）。"
+          }
+        }
+      }
+    },
     "The archive contains several plugins. Install them one at a time.": {
       "localizations": {
         "zh-Hans": {
@@ -961,6 +1057,134 @@
         }
       }
     },
+    "The checksum file of this release could not be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这个版本的校验和文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取這個版本的檢查碼檔案。"
+          }
+        }
+      }
+    },
+    "The code signature of the downloaded app is not valid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的 App 代码签名无效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的 App 程式碼簽署無效。"
+          }
+        }
+      }
+    },
+    "The disk image contains Refbin %@, not %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘映像里是 Refbin %1$@，而不是 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁碟映像檔裡是 Refbin %1$@，而不是 %2$@。"
+          }
+        }
+      }
+    },
+    "The disk image could not be opened.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开磁盘映像。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法打開磁碟映像檔。"
+          }
+        }
+      }
+    },
+    "The disk image does not contain Refbin.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘映像里没有 Refbin。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁碟映像檔裡沒有 Refbin。"
+          }
+        }
+      }
+    },
+    "The download does not match the checksum published with the release. It may be damaged or tampered with, and was not opened.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的文件与发布时公布的校验和不一致，可能已损坏或被篡改，因此没有打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的檔案與發佈時公布的檢查碼不一致，可能已損壞或遭竄改，因此沒有打開。"
+          }
+        }
+      }
+    },
+    "The download failed (HTTP %lld).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载失败（HTTP %lld）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載失敗（HTTP %lld）。"
+          }
+        }
+      }
+    },
+    "The downloaded app is signed by a different developer than this copy of Refbin.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的 App 与当前 Refbin 的签名开发者不同。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的 App 與目前 Refbin 的簽署開發者不同。"
+          }
+        }
+      }
+    },
     "The identifier must look like “com.example.my-plugin”.": {
       "localizations": {
         "zh-Hans": {
@@ -1005,6 +1229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法啟動本機 API：%@"
+          }
+        }
+      }
+    },
+    "The new version could not be copied out of the disk image.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法从磁盘映像中复制新版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法從磁碟映像檔中拷貝新版本。"
           }
         }
       }
@@ -1197,6 +1437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此外掛未宣告畫布。"
+          }
+        }
+      }
+    },
+    "This release has no disk image for this Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本没有适用于这台 Mac 的磁盘映像。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個版本沒有適用於這台 Mac 的磁碟映像檔。"
           }
         }
       }
@@ -1617,6 +1873,22 @@
         }
       }
     },
+    "macOS is running Refbin from a temporary read-only location because it was opened straight from the download. Move Refbin to the Applications folder, open it from there, and check again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 是直接从下载位置打开的，macOS 正从一个临时的只读位置运行它。请把 Refbin 移到“应用程序”文件夹，从那里打开后再检查更新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 是直接從下載位置開啟的，macOS 正從一個暫時的唯讀位置執行它。請把 Refbin 搬到「應用程式」檔案夾，從那裡開啟後再檢查更新。"
+          }
+        }
+      }
+    },
     "more than (days) ago": {
       "localizations": {
         "zh-Hans": {
@@ -1837,6 +2109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」不是有效的名稱。"
+          }
+        }
+      }
+    },
+    "“%@” is not a version number.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是有效的版本号。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」不是有效的版本號碼。"
           }
         }
       }

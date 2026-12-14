@@ -625,6 +625,22 @@
         }
       }
     },
+    "A new version of Refbin is available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 有新版本可用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 有新版本可用"
+          }
+        }
+      }
+    },
     "AI Assistants (MCP)": {
       "localizations": {
         "zh-Hans": {
@@ -1093,6 +1109,22 @@
         }
       }
     },
+    "Automatically check for updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動檢查更新"
+          }
+        }
+      }
+    },
     "Batch Rename…": {
       "localizations": {
         "zh-Hans": {
@@ -1233,6 +1265,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法顯示此檔案"
+          }
+        }
+      }
+    },
+    "Check for Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新"
+          }
+        }
+      }
+    },
+    "Check for Updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新⋯"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查更新…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查更新⋯"
           }
         }
       }
@@ -2021,6 +2101,22 @@
         }
       }
     },
+    "Couldn’t check for updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查更新"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "zh-Hans": {
@@ -2257,6 +2353,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "不刪除"
+          }
+        }
+      }
+    },
+    "Download and Install": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载并安装"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載並安裝"
+          }
+        }
+      }
+    },
+    "Downloading… %@ of %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载… %1$@ / %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下載⋯ %1$@ / %2$@"
           }
         }
       }
@@ -3401,6 +3529,22 @@
         }
       }
     },
+    "Install and Relaunch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装并重新打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝並重新開啟"
+          }
+        }
+      }
+    },
     "Installed Plugins": {
       "localizations": {
         "zh-Hans": {
@@ -3605,6 +3749,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "放大縮圖"
+          }
+        }
+      }
+    },
+    "Last checked %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次檢查：%@"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後"
           }
         }
       }
@@ -4587,6 +4763,22 @@
         }
       }
     },
+    "No releases have been published on GitHub yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 上还没有发布任何版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 上還沒有發佈任何版本。"
+          }
+        }
+      }
+    },
     "No tags yet": {
       "localizations": {
         "zh-Hans": {
@@ -4825,6 +5017,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開 Refbin"
+          }
+        }
+      }
+    },
+    "Open Releases Page": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开发布页面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開發佈頁面"
           }
         }
       }
@@ -5455,6 +5663,54 @@
         }
       }
     },
+    "Refbin %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin %@"
+          }
+        }
+      }
+    },
+    "Refbin %@ is available. You have %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin %1$@ 现已推出，你当前的版本是 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin %1$@ 現已推出，你目前的版本是 %2$@。"
+          }
+        }
+      }
+    },
+    "Refbin asks GitHub for new releases at most once a day. Nothing else is sent.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 每天最多向 GitHub 查询一次新版本，不会发送其他任何信息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 每天最多向 GitHub 查詢一次新版本，不會傳送其他任何資訊。"
+          }
+        }
+      }
+    },
     "Refbin copies imported files into a portable library folder of its own.": {
       "localizations": {
         "zh-Hans": {
@@ -5483,6 +5739,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refbin 無法讀取這張圖片。"
+          }
+        }
+      }
+    },
+    "Refbin couldn’t reach GitHub. Check your internet connection and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 无法连接 GitHub。请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 無法連線 GitHub。請檢查網路連線後再試一次。"
+          }
+        }
+      }
+    },
+    "Refbin is up to date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 已是最新版本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refbin 已是最新版本"
           }
         }
       }
@@ -5599,6 +5887,38 @@
         }
       }
     },
+    "Release Notes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新说明"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新說明"
+          }
+        }
+      }
+    },
+    "Released %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布于 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "發佈於 %@"
+          }
+        }
+      }
+    },
     "Reload": {
       "localizations": {
         "zh-Hans": {
@@ -5643,6 +5963,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新載入顏色；Refbin 會在背景分析新項目。"
+          }
+        }
+      }
+    },
+    "Remind Me Later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后提醒我"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後提醒我"
           }
         }
       }
@@ -6595,6 +6931,22 @@
         }
       }
     },
+    "Skip This Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过这个版本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "略過這個版本"
+          }
+        }
+      }
+    },
     "Skipped %lld items of unknown size.": {
       "localizations": {
         "en": {
@@ -6673,6 +7025,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "智慧型檔案夾"
+          }
+        }
+      }
+    },
+    "Software Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "软件更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軟體更新"
           }
         }
       }
@@ -7209,6 +7577,22 @@
         }
       }
     },
+    "The update has been downloaded and verified. Refbin will quit, install the new version and open again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新已下载并通过校验。Refbin 将退出、安装新版本，然后重新打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新已下載並通過驗證。Refbin 將結束、安裝新版本，然後重新開啟。"
+          }
+        }
+      }
+    },
     "This Mac can read WebP but can’t write it, so WEBP isn’t offered.": {
       "localizations": {
         "zh-Hans": {
@@ -7269,6 +7653,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "此外掛不需要任何權限。"
+          }
+        }
+      }
+    },
+    "This release has no disk image for this Mac. Download it from the releases page.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本没有适用于这台 Mac 的磁盘映像，请从发布页面下载。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個版本沒有適用於這台 Mac 的磁碟映像檔，請從發佈頁面下載。"
+          }
+        }
+      }
+    },
+    "This release has no notes.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本没有更新说明。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個版本沒有更新說明。"
           }
         }
       }
@@ -7643,6 +8059,22 @@
         }
       }
     },
+    "Verifying the download…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在校验下载的文件…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證下載的檔案⋯"
+          }
+        }
+      }
+    },
     "Version %@": {
       "localizations": {
         "zh-Hans": {
@@ -7655,6 +8087,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本 %@"
+          }
+        }
+      }
+    },
+    "Version %@ is the latest version.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是最新版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是最新版本。"
           }
         }
       }
@@ -7735,6 +8183,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "黃色"
+          }
+        }
+      }
+    },
+    "You have Refbin %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你当前的版本是 Refbin %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你目前的版本是 Refbin %@。"
+          }
+        }
+      }
+    },
+    "You have version %@. The latest release is %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你当前的版本是 %1$@，最新发布的版本是 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你目前的版本是 %1$@，最新發佈的版本是 %2$@。"
           }
         }
       }

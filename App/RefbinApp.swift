@@ -41,6 +41,13 @@ struct RefbinApp: App {
         }
         .defaultSize(width: 760, height: 420)
 
+        Window("Software Update", id: UpdateView.windowID) {
+            UpdateView()
+                .environment(model.updates)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+
         MenuBarExtra(isInserted: $showMenuBarIcon) {
             MenuBarContent(model: model)
         } label: {
