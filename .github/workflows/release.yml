@@ -43,7 +43,7 @@ jobs:
       LAYOUT_TIMEOUT: "90"
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG != '' && format('refs/tags/{0}', env.TAG) || github.ref }}
 
@@ -132,7 +132,7 @@ jobs:
         run: shasum -a 256 -c "Refbin-${{ steps.version.outputs.version }}-arm64.dmg.sha256"
 
       - name: Keep the DMG as a workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Refbin-${{ steps.version.outputs.version }}-arm64
           path: |
