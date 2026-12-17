@@ -57,6 +57,7 @@ public final class ThumbnailService: Sendable {
     private let limiter: AsyncLimiter
     /// Indexing's pre-rendering has its own slots, so on-screen cells never queue behind it.
     private let backgroundLimiter: AsyncLimiter
+    private let budget: ThumbnailDiskBudget
 
     public init(rootURL: URL, cacheDirectory: URL, memoryCostLimit: Int = 48 << 20, maxConcurrentDecodes: Int = 4) {
         self.rootURL = rootURL
@@ -64,6 +65,27 @@ public final class ThumbnailService: Sendable {
         self.memory = ThumbnailMemoryCache(costLimitBytes: memoryCostLimit)
         self.limiter = AsyncLimiter(limit: maxConcurrentDecodes)
         self.backgroundLimiter = AsyncLimiter(limit: LibraryIndexer.metadataConcurrency)
+        self.budget = ThumbnailDiskBudget(directory: cacheDirectory)
+    }
+
+    // MARK: - Disk cache size
+
+    /// Caps the disk cache (`nil`: no limit); least recently shown thumbnails go first.
+    public func setDiskCacheLimit(_ bytes: Int64?) {
+        budget.setLimit(bytes)
+    }
+
+    public var diskCacheLimit: Int64? { budget.currentLimit }
+
+    /// Bytes the disk cache takes up.
+    public func diskCacheUsage() async -> Int64 {
+        await budget.currentUsage()
+    }
+
+    /// Deletes every cached thumbnail (they are made again when shown).
+    public func clearDiskCache() async {
+        memory.removeAll()
+        await Task.detached(priority: .userInitiated) { [budget] in budget.removeAll() }.value
     }
 
     /// Synchronous memory-cache lookup for immediate display when a cell is reused.
@@ -80,13 +102,17 @@ public final class ThumbnailService: Sendable {
         let sourceURL = rootURL.appendingPathComponent(asset.relativePath)
         let format = asset.format
 
+        let budget = self.budget
         let image: CGImage = try await limiter.run {
             if let cached = Self.decodeCached(at: diskURL) {
+                ThumbnailDiskBudget.touch(diskURL)
                 return cached
             }
             try Task.checkCancellation()
             let generated = try await MediaRenderer.image(at: sourceURL, format: format, maxPixels: size.rawValue)
-            Self.writeCache(generated, to: diskURL)
+            if Self.writeCache(generated, to: diskURL) {
+                budget.didWrite(bytes: ThumbnailDiskBudget.allocatedSize(of: diskURL))
+            }
             return generated
         }
 
@@ -112,14 +138,19 @@ public final class ThumbnailService: Sendable {
     public func prewarm(_ asset: Asset, size: ThumbnailSize) async {
         guard let key = cacheKey(asset, size) else { return }
         let diskURL = diskURL(forKey: key)
-        guard !FileManager.default.fileExists(atPath: diskURL.path), memory.image(forKey: key) == nil else { return }
+        // Near the cache limit, thumbnails are made when they are shown instead.
+        guard budget.allowsPrewarm,
+              !FileManager.default.fileExists(atPath: diskURL.path), memory.image(forKey: key) == nil else { return }
         let sourceURL = rootURL.appendingPathComponent(asset.relativePath)
         let format = asset.format
+        let budget = self.budget
         _ = try? await backgroundLimiter.run {
             guard !FileManager.default.fileExists(atPath: diskURL.path) else { return }
             try Task.checkCancellation()
             let generated = try await MediaRenderer.image(at: sourceURL, format: format, maxPixels: size.rawValue)
-            Self.writeCache(generated, to: diskURL)
+            if Self.writeCache(generated, to: diskURL) {
+                budget.didWrite(bytes: ThumbnailDiskBudget.allocatedSize(of: diskURL))
+            }
         }
     }
 
@@ -187,7 +218,9 @@ public final class ThumbnailService: Sendable {
         }
     }
 
-    private static func writeCache(_ image: CGImage, to url: URL) {
+    /// JPEG for opaque images (a 256 px thumbnail is ~7–15 KB), PNG only when there is alpha.
+    @discardableResult
+    private static func writeCache(_ image: CGImage, to url: URL) -> Bool {
         let hasAlpha: Bool = switch image.alphaInfo {
         case .none, .noneSkipFirst, .noneSkipLast: false
         default: true
@@ -196,16 +229,18 @@ public final class ThumbnailService: Sendable {
         let directory = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let temporary = directory.appendingPathComponent(".\(UUID().uuidString)")
-        guard let destination = CGImageDestinationCreateWithURL(temporary as CFURL, type, 1, nil) else { return }
+        guard let destination = CGImageDestinationCreateWithURL(temporary as CFURL, type, 1, nil) else { return false }
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             try? FileManager.default.removeItem(at: temporary)
-            return
+            return false
         }
         // Atomic publish so a concurrent reader never sees a half-written file.
         if rename(temporary.path, url.path) != 0 {
             try? FileManager.default.removeItem(at: temporary)
+            return false
         }
+        return true
     }
 }
 

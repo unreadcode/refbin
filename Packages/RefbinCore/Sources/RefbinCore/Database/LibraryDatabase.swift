@@ -156,6 +156,10 @@ public final class LibraryDatabase: Sendable {
             try ChangeLog.createSchema(db)
         }
 
+        migrator.registerMigration("v5-analysis-scope") { db in
+            try AnalysisScope.createSchema(db)
+        }
+
         return migrator
     }
 }

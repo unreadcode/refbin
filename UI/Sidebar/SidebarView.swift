@@ -59,8 +59,13 @@ struct SidebarView: View {
 
                     Section {
                         OutlineGroup(model.folders, children: \.children) { node in
-                            row(verbatim: node.folder.name, systemImage: "folder", count: node.assetCount)
+                            let coverage = model.analysisSettings.coverage(of: node.folder)
+                            // Filled: analysed, when the library only analyses chosen folders.
+                            row(verbatim: node.folder.name,
+                                systemImage: coverage == .folder || coverage == .enclosingFolder ? "folder.fill" : "folder",
+                                count: node.assetCount)
                                 .tag(SidebarItem.folder(node.id))
+                                .contextMenu { folderMenu(node, coverage: coverage) }
                         }
                     } header: {
                         HStack {
@@ -84,6 +89,9 @@ struct SidebarView: View {
                 progressFooter(Text("Indexing \(model.summary.pendingIndexCount) items…"))
             } else if model.summary.pendingAnalysisCount > 0 {
                 progressFooter(Text("Analyzing \(model.summary.pendingAnalysisCount) items (text, colors, similarity)…"))
+            } else if model.session != nil, model.analysisSettings.policy == .selectedFolders,
+                      model.analysisSettings.folders.isEmpty {
+                basicIndexFooter
             }
         }
         .alert(Text("New Folder"), isPresented: $isCreatingFolder) {
@@ -93,6 +101,36 @@ struct SidebarView: View {
         } message: {
             Text("The folder is created on disk inside the selected folder.")
         }
+    }
+
+    @ViewBuilder
+    private func folderMenu(_ node: FolderNode, coverage: AnalysisSettings.Coverage) -> some View {
+        if coverage != .library {
+            Toggle(isOn: Binding(
+                get: { coverage != .none },
+                set: { model.setAnalysis($0, forFolder: node.id) }
+            )) {
+                Text("Analyze Text, Colors and Similarity")
+            }
+            .disabled(coverage == .enclosingFolder)
+        }
+    }
+
+    /// The library keeps a basic index until a folder is turned on for analysis.
+    private var basicIndexFooter: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "info.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("Basic index only. To search text, colors and similar images, right-click a folder and turn on analysis.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private func progressFooter(_ text: Text) -> some View {

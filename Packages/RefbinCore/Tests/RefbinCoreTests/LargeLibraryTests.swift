@@ -85,4 +85,93 @@ import Testing
         #expect(Set(before.compactMap(\.id)).isSubset(of: Set(after.compactMap(\.id))))
         #expect(try await session.tagNames(for: [first])[first] == ["keep"])
     }
+
+    /// The basic index: no analysis and no pre-rendered thumbnails until a folder is turned on.
+    @Test func analysesOnlyTurnedOnFolders() async throws {
+        try await session.writer.write { db in try AnalysisScope.setPolicy(.selectedFolders, db) }
+        let assets = try await indexed(6)  // album0/0,2,4 and album1/1,3,5
+        defer { Task { [session] in await session.stop() } }
+        let thumbs = store.url.appendingPathComponent("thumbs")
+        #expect((FileManager.default.enumerator(atPath: thumbs.path)?.allObjects ?? []).isEmpty)
+
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(try await session.assets(matching: AssetQuery()).allSatisfy { $0.analysisState == .pending })
+        #expect(try await session.writer.read { db in try AssetRepository.summary(db) }.pendingAnalysisCount == 0)
+
+        // A subfolder is covered by its parent's switch.
+        _ = try root.writePNG("album0/deep/nested.png")
+        await session.rescan()
+        #expect(await eventually { (try? await session.assets(matching: AssetQuery()).count) == 7 })
+        let all = try await session.assets(matching: AssetQuery())
+        let album0 = try #require(try await session.folderTree().first { $0.folder.name == "album0" }?.id)
+        try await session.setAnalysis(true, forFolder: album0)
+        let inAlbum0 = Set(all.filter { $0.relativePath.hasPrefix("album0/") }.compactMap(\.id))
+        #expect(inAlbum0.count == 4)
+        #expect(await eventually {
+            let now = (try? await session.assets(matching: AssetQuery())) ?? []
+            return now.filter { inAlbum0.contains($0.id!) }.allSatisfy { $0.analysisState == .ready }
+        })
+        let settings = try await session.analysisSettings()
+        #expect(settings.policy == .selectedFolders && settings.folders.keys.contains(album0))
+        let others = try await session.assets(matching: AssetQuery()).filter { !inAlbum0.contains($0.id!) }
+        #expect(others.count == 3 && others.allSatisfy { $0.analysisState == .pending })
+        _ = assets
+
+        try await session.setAnalysisPolicy(.everything)
+        #expect(await eventually {
+            ((try? await session.assets(matching: AssetQuery())) ?? []).allSatisfy { $0.analysisState == .ready }
+        })
+    }
+
+    /// Big or external libraries start with the basic index; mostly-analysed ones keep going.
+    @Test func picksTheBasicIndexForLargeLibraries() async throws {
+        _ = try await indexed(4)
+        defer { Task { [session] in await session.stop() } }
+        let rootURL = root.url
+        let decide: @Sendable (Int) async throws -> AnalysisPolicy? = { [session] threshold in
+            try await session.writer.write { db in
+                try db.execute(sql: "DELETE FROM librarySetting")
+                try AnalysisScope.decideIfNeeded(db, rootURL: rootURL, threshold: threshold)
+                return try AnalysisScope.policy(db)
+            }
+        }
+        try await session.writer.write { db in try db.execute(sql: "UPDATE asset SET analysisState = 0") }
+        #expect(try await decide(10) == .everything)
+        #expect(try await decide(4) == .selectedFolders)
+        try await session.writer.write { db in try db.execute(sql: "UPDATE asset SET analysisState = 1") }
+        #expect(try await decide(4) == .everything)
+        #expect(!AnalysisScope.isOnExternalVolume(rootURL))
+    }
+
+    /// Over its limit the thumbnail cache drops the least recently shown files first.
+    @Test func thumbnailCacheStaysUnderItsLimit() async throws {
+        let directory = store.url.appendingPathComponent("cache")
+        var files: [URL] = []
+        for index in 0..<20 {
+            let shard = directory.appendingPathComponent(String(format: "%02x", index % 4))
+            try FileManager.default.createDirectory(at: shard, withIntermediateDirectories: true)
+            let file = shard.appendingPathComponent("thumb\(index)")
+            try Data(count: 8192).write(to: file)
+            // Older index = shown longer ago.
+            var times = [timeval(tv_sec: 1_000_000 + index * 60, tv_usec: 0), timeval(tv_sec: 1_000_000 + index * 60, tv_usec: 0)]
+            _ = utimes(file.path, &times)
+            files.append(file)
+        }
+        // Thumbnail 0 was just shown again.
+        ThumbnailDiskBudget.touch(files[0])
+
+        let budget = ThumbnailDiskBudget(directory: directory)
+        let full = await budget.currentUsage()
+        #expect(full == 20 * 8192)
+        budget.setLimit(100 * 1024)
+        #expect(await eventually { await budget.currentUsage() <= 80 * 1024 })
+        let kept = files.filter { FileManager.default.fileExists(atPath: $0.path) }
+        #expect(kept.count == 10)
+        #expect(kept.contains(files[0]) && kept.contains(files[19]) && !kept.contains(files[1]))
+        let afterEviction = await budget.currentUsage()
+        #expect(afterEviction <= 80 * 1024)
+
+        budget.removeAll()
+        #expect(await budget.currentUsage() == 0)
+    }
 }

@@ -166,7 +166,7 @@ enum AssetRepository {
                 SUM(deletedAt IS NOT NULL) AS trashed,
                 SUM(deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM assetTag WHERE assetTag.assetID = asset.id)) AS untagged,
                 SUM(metadataState = 0) AS pending,
-                SUM(deletedAt IS NULL AND metadataState = 1 AND analysisState = 0) AS analyzing
+                SUM(deletedAt IS NULL AND metadataState = 1 AND analysisState = 0 AND \(AnalysisScope.eligibleSQL)) AS analyzing
             FROM asset
             """)
         return LibrarySummary(

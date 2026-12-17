@@ -9,6 +9,9 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag("general")
+            StorageSettingsView()
+                .tabItem { Label("Storage", systemImage: "internaldrive") }
+                .tag("storage")
             LocalAPISettingsView()
                 .tabItem { Label("Local API", systemImage: "network") }
                 .tag("api")

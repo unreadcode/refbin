@@ -35,6 +35,10 @@ final class AppModel {
     private(set) var assets: [Asset] = []
     private(set) var smartFolders: [SmartFolder] = []
     private(set) var tagCatalog = TagCatalog()
+    /// Which images get OCR, colours and similarity (see `AppModel+Storage`).
+    var analysisSettings = AnalysisSettings()
+    /// Bytes in the current library's thumbnail cache; `nil` until measured.
+    var thumbnailCacheUsage: Int64?
 
     var sidebarSelection: SidebarItem? = .all {
         didSet {
@@ -193,6 +197,7 @@ final class AppModel {
             let resolved = try LibraryRegistry.resolveRoot(of: descriptor)
             let effective = resolved.updated ?? descriptor
             let session = try LibrarySession(descriptor: effective, rootURL: resolved.url, analyzer: analyzer)
+            session.thumbnails.setDiskCacheLimit(Self.thumbnailCacheLimitBytes)
             self.session = session
             remember(effective, makeCurrent: true)
             sidebarSelection = .all
@@ -215,6 +220,8 @@ final class AppModel {
         folders = []
         smartFolders = []
         tagCatalog = TagCatalog()
+        analysisSettings = AnalysisSettings()
+        thumbnailCacheUsage = nil
         resetHistory()
         quickFilter = QuickFilter()
         similarityTarget = nil
@@ -254,6 +261,15 @@ final class AppModel {
     // MARK: - Observation
 
     private func startLibraryObservation(_ session: LibrarySession) {
+        libraryTasks.append(Task { [weak self] in
+            do {
+                for try await settings in session.observeAnalysisSettings() {
+                    self?.analysisSettings = settings
+                }
+            } catch {
+                self?.present(error)
+            }
+        })
         libraryTasks.append(Task { [weak self] in
             do {
                 for try await tree in session.observeFolderTree() {

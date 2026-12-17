@@ -1063,6 +1063,22 @@
         }
       }
     },
+    "Analyze": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        }
+      }
+    },
     "Analyze Again": {
       "localizations": {
         "zh-Hans": {
@@ -1075,6 +1091,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新分析"
+          }
+        }
+      }
+    },
+    "Analyze Text, Colors and Similarity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析文字、颜色和相似度"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析文字、顏色和相似度"
           }
         }
       }
@@ -1269,6 +1301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "自動檢查更新"
+          }
+        }
+      }
+    },
+    "Basic index only. To search text, colors and similar images, right-click a folder and turn on analysis.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前只有基础索引。要搜索文字、颜色和相似图片，请右键点按文件夹并开启分析。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前只有基本索引。要搜尋文字、顏色和相似圖片，請在檔案夾上按右鍵並開啟分析。"
           }
         }
       }
@@ -1717,6 +1765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除標籤篩選"
+          }
+        }
+      }
+    },
+    "Clear Thumbnail Cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除缩略图缓存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除縮圖快取"
           }
         }
       }
@@ -2853,6 +2917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "根據部分所選項目估算。"
+          }
+        }
+      }
+    },
+    "Every image": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有图片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有圖片"
           }
         }
       }
@@ -4173,6 +4253,22 @@
         }
       }
     },
+    "Limit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        }
+      }
+    },
     "Limit size": {
       "localizations": {
         "zh-Hans": {
@@ -4845,6 +4941,22 @@
         }
       }
     },
+    "No Limit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不限制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不限制"
+          }
+        }
+      }
+    },
     "No Notes": {
       "localizations": {
         "zh-Hans": {
@@ -5345,6 +5457,22 @@
         }
       }
     },
+    "Only folders I choose": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只分析我选的文件夹"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只分析我選的檔案夾"
+          }
+        }
+      }
+    },
     "Only managed libraries can receive migrated files; mounted folders are left untouched.": {
       "localizations": {
         "zh-Hans": {
@@ -5437,6 +5565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先在 Refbin 中打開一個資源庫。"
+          }
+        }
+      }
+    },
+    "Open a library to see the space it uses.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开一个资源库后可查看它占用的空间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開一個資源庫後可查看它佔用的空間。"
           }
         }
       }
@@ -7851,6 +7995,22 @@
         }
       }
     },
+    "Storage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存空間"
+          }
+        }
+      }
+    },
     "Subject Copied": {
       "localizations": {
         "zh-Hans": {
@@ -8057,6 +8217,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "圖中文字"
+          }
+        }
+      }
+    },
+    "Text recognition, colors and similar-image search take time and about 3 KB per image. For big libraries and external drives, analyze only the folders you search in: right-click a folder in the sidebar.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字识别、颜色和相似图片搜索需要时间，每张图约占 3 KB。大型资源库和外接磁盘建议只分析你要搜索的文件夹：在侧边栏右键点按文件夹即可开启。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字辨識、顏色和相似圖片搜尋需要時間，每張圖約佔 3 KB。大型資源庫和外接磁碟建議只分析你要搜尋的檔案夾：在側邊欄的檔案夾上按右鍵即可開啟。"
           }
         }
       }
@@ -8269,6 +8445,22 @@
         }
       }
     },
+    "Thumbnail cache": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩略图缓存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮圖快取"
+          }
+        }
+      }
+    },
     "Thumbnail size": {
       "localizations": {
         "zh-Hans": {
@@ -8281,6 +8473,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "縮圖大小"
+          }
+        }
+      }
+    },
+    "Thumbnails are made again when they are shown. When the cache is full, the ones not shown for the longest time are removed first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩略图会在显示时重新生成。缓存满了时，最久没显示过的会先被删除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮圖會在顯示時重新產生。快取滿了時，最久沒顯示過的會先被刪除。"
           }
         }
       }

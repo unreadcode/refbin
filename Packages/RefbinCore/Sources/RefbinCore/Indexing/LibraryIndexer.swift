@@ -127,7 +127,12 @@ actor LibraryIndexer {
                     waitForRoot()
                     break
                 }
-                _ = try await writer.write { db in try LibrarySync.apply(result, to: db) }
+                let rootURL = self.rootURL
+                _ = try await writer.write { db in
+                    let changes = try LibrarySync.apply(result, to: db)
+                    if scope.isEmpty { try AnalysisScope.decideIfNeeded(db, rootURL: rootURL) }
+                    return changes
+                }
             } catch {
                 // A transient error (e.g. directory vanished mid-scan) is retried on the next event.
             }
@@ -235,8 +240,11 @@ actor LibraryIndexer {
         }
     }
 
+    /// Analysable images not analysed yet, limited to the turned-on folders when the
+    /// library only analyses those.
     private static let pendingAnalysisFilter = """
         metadataState = 1 AND analysisState = 0 AND deletedAt IS NULL AND sha256 IS NOT NULL
+        AND \(AnalysisScope.eligibleSQL)
         """
 
     static func pendingAnalysisCount(_ db: Database) throws -> Int {
@@ -324,7 +332,10 @@ actor LibraryIndexer {
         var lastSeenID: AssetID = 0
         while !Task.isCancelled {
             let batch: [Asset]
+            let prewarm: Bool
             do {
+                // The basic index (`.selectedFolders`) makes thumbnails only when they are shown.
+                prewarm = try await writer.read { db in try AnalysisScope.policy(db) != .selectedFolders }
                 batch = try await writer.read { [lastSeenID] db in
                     try Asset
                         .filter(Asset.Columns.metadataState == MetadataState.pending.rawValue)
@@ -344,12 +355,12 @@ actor LibraryIndexer {
                 var collected: [MetadataResult] = []
                 for _ in 0..<metadataConcurrency {
                     guard let asset = iterator.next() else { break }
-                    group.addTask { await extractMetadata(asset, rootURL: rootURL, thumbnails: thumbnails) }
+                    group.addTask { await extractMetadata(asset, rootURL: rootURL, thumbnails: thumbnails, prewarm: prewarm) }
                 }
                 while let result = await group.next() {
                     if let result { collected.append(result) }
                     if let asset = iterator.next() {
-                        group.addTask { await extractMetadata(asset, rootURL: rootURL, thumbnails: thumbnails) }
+                        group.addTask { await extractMetadata(asset, rootURL: rootURL, thumbnails: thumbnails, prewarm: prewarm) }
                     }
                 }
                 return collected
@@ -389,12 +400,12 @@ actor LibraryIndexer {
         var state: MetadataState
     }
 
-    private static func extractMetadata(_ asset: Asset, rootURL: URL, thumbnails: ThumbnailService) async -> MetadataResult? {
+    private static func extractMetadata(_ asset: Asset, rootURL: URL, thumbnails: ThumbnailService, prewarm: Bool) async -> MetadataResult? {
         guard let id = asset.id, !Task.isCancelled else { return nil }
         let url = rootURL.appendingPathComponent(asset.relativePath)
         let size = await MediaProbe.dimensions(of: url, format: asset.format)
         let hash = try? MediaProbe.sha256(of: url)
-        if hash != nil {
+        if hash != nil, prewarm {
             await thumbnails.prewarm(asset, size: .small)
         }
         return MetadataResult(
