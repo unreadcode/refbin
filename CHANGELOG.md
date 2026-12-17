@@ -14,6 +14,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-18
+
+大库和外接盘不再卡死：十几万张图的 U 盘也能流畅浏览，占用的空间也小得多。
+
+### 修复
+
+- 挂载十几万张图的文件夹（尤其是 U 盘等外接盘）时，内存会涨到好几 GB、CPU 长时间满载、界面卡住。
+  现在 15 万张图约 1 分钟建完索引，界面保持流畅。
+- 索引途中拔出外接盘，不再把盘上的文件标成读取失败或从库里移除；重新插上后自动继续。
+- 没有读取权限的文件夹（包括 App 没有权限访问的外接盘）不再被当成文件已删除，标签都会保留。
+- 超大的未压缩图片（TIFF、PSD 等）逐张处理，不会同时占用大量内存。
+
+### 新增
+
+- 设置 › 存储空间：查看缩略图缓存占用，设置上限（默认 2 GB），一键清理。缓存满了时，最久没显示
+  过的缩略图会被先删除。
+- 大资源库（5 万张以上）和外接盘默认只建基础索引：文件名、尺寸、格式、精确查重，不做文字识别、
+  颜色和相似度分析。要搜索哪些文件夹，在侧边栏右键开启分析即可，子文件夹一起分析；也可以在设置里
+  改成分析所有图片。
+- 文件 › 重新扫描资源库，用于网络盘等其他电脑改动过的文件夹。
+
+---
+
+Big libraries and external drives no longer bog Refbin down: a USB drive with a hundred thousand
+images browses smoothly and takes far less disk space.
+
+### Fixed
+
+- Mounting a folder with a hundred thousand or more images, especially on a USB or other external
+  drive, could take memory to several gigabytes, keep the CPU busy for a long time and freeze the
+  window. 150 000 images are now indexed in about a minute and the window stays responsive.
+- Unplugging an external drive while it is being indexed no longer marks its files as unreadable
+  or removes them from the library; indexing resumes when the drive is back.
+- Folders Refbin may not read, including an external drive it has no permission for, no longer
+  count as deleted, so their tags are kept.
+- Very large uncompressed images (TIFF, PSD and the like) are processed one at a time instead of
+  taking a lot of memory together.
+
+### Added
+
+- Settings › Storage shows how much space thumbnails take, sets a limit (2 GB by default) and
+  clears them. When the cache is full, the thumbnails shown least recently go first.
+- Big libraries (50 000 images or more) and external drives start with a basic index: names,
+  sizes, formats and exact duplicates, without text recognition, colours or similar-image search.
+  Right-click a folder in the sidebar to analyse it and its subfolders, or analyse every image in
+  Settings.
+- File › Rescan Library, for network shares and other folders changed from another computer.
+
 ## [1.1.0] - 2026-12-17
 
 让 AI 助手放心整理素材：谁改了什么都有记录，改错了一键撤销。
@@ -172,6 +220,7 @@ Measured on an Apple M4 Mac with a Release build:
 - 1–5 ms to search the text of 20,000 items; colour and similarity queries in about 20 ms.
 - 7 s to index 10,000 files, including checksums and thumbnails.
 
-[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/unreadcode/Refbin/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/unreadcode/Refbin/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/unreadcode/Refbin/releases/tag/v1.0.0
