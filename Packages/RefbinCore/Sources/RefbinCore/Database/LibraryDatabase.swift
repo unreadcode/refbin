@@ -152,6 +152,10 @@ public final class LibraryDatabase: Sendable {
             try AssetTombstone.createSchema(db)
         }
 
+        migrator.registerMigration("v4-change-log") { db in
+            try ChangeLog.createSchema(db)
+        }
+
         return migrator
     }
 }

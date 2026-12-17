@@ -7,7 +7,7 @@ import Testing
 @Suite(.serialized) struct RefbinMCPStdioTests {
     static let expectedTools: Set<String> = [
         "search_assets", "find_similar_assets", "get_asset_info", "list_folders", "list_tags", "list_smart_folders",
-        "import_from_path", "import_from_url", "create_folder", "update_asset", "move_to_trash", "delete_permanently",
+        "import_from_path", "import_from_url", "create_folder", "update_asset", "update_assets", "move_to_trash", "delete_permanently",
     ]
 
     /// Every line on stdout must be a JSON-RPC 2.0 message: nothing else may ever go there.
@@ -175,6 +175,26 @@ import Testing
         #expect(tags?.first { $0["name"] as? String == "approved" }?["count"] as? Int == 1)
         let rated = try await mcp.callJSON("search_assets", ["min_rating": 5, "tags": ["hero"]])
         #expect((rated["items"] as? [[String: Any]])?.map { $0["id"] as? String } == [heroID])
+
+        // Batch update: one call, one recorded change in the history, attributed to the AI client.
+        let batch = try await mcp.callJSON("update_assets", ["ids": [heroID, String(redID)], "add_tags": ["batch"], "rating": 3])
+        #expect(batch["updated"] as? Int == 2)
+        let changeID = try #require((batch["change_id"] as? String).flatMap(Int64.init))
+        let recorded = try #require(try await library.session.changeSet(id: changeID))
+        #expect(recorded.source.kind == .assistant && recorded.source.name == "refbin-mcp-tests" && recorded.source.session != nil)
+        #expect(recorded.itemCount == 2 && Set(recorded.fields) == [.tags, .rating])
+        let latest = try await library.session.changeSets(limit: 5)
+        #expect(latest.first?.id == changeID)
+        #expect(latest.dropFirst().first?.source.kind == .assistant) // update_asset is recorded too
+        let again = try await mcp.callJSON("update_assets", ["ids": [heroID, String(redID)], "add_tags": ["batch"]])
+        #expect(again["updated"] as? Int == 0 && again["change_id"] is NSNull)
+        let undone = try await library.session.undoChangeSet(changeID)
+        #expect(undone.restored == 4 && undone.skipped.isEmpty)
+        #expect(try await library.session.tagNames(for: [Int64(heroID)!])[Int64(heroID)!] == ["approved", "hero"])
+        #expect(try await library.session.asset(id: Int64(heroID)!)?.rating == 5)
+        let unknown = try await mcp.callTool("update_assets", ["ids": [heroID, "999999"], "rating": 1])
+        #expect(unknown.isError && unknown.text.contains("999999"))
+        #expect(try await library.session.asset(id: Int64(heroID)!)?.rating == 5) // nothing applied
 
         // Smart folders.
         let smart = try await library.session.saveSmartFolder(SmartFolder(

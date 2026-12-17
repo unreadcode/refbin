@@ -38,7 +38,9 @@ public struct RefbinRESTAPI: Sendable {
         var request = request
         request.path = Self.canonicalPath(request.path)
         do {
-            return try await route(request)
+            return try await ChangeContext.$source.withValue(Self.changeSource(of: request)) {
+                try await route(request)
+            }
         } catch let error as HTTPError {
             return error.response
         } catch let error as RefbinError {
@@ -46,6 +48,18 @@ public struct RefbinRESTAPI: Sendable {
         } catch {
             return .error(500, error.localizedDescription)
         }
+    }
+
+    /// Who the edits of a request are recorded as: refbin-mcp sends the AI client's name
+    /// (`X-Refbin-Client`) and a per-process `X-Refbin-Session`; other callers are named by User-Agent.
+    static func changeSource(of request: HTTPRequest) -> ChangeSource {
+        let agent = request.headers["user-agent"]?.trimmingCharacters(in: .whitespaces) ?? ""
+        if agent.hasPrefix("refbin-mcp") {
+            let client = request.headers["x-refbin-client"]?.trimmingCharacters(in: .whitespaces)
+            return ChangeSource(kind: .assistant, name: client?.isEmpty == false ? client : nil,
+                                session: request.headers["x-refbin-session"])
+        }
+        return ChangeSource(kind: .api, name: agent.isEmpty ? nil : agent)
     }
 
     private func route(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -67,6 +81,7 @@ public struct RefbinRESTAPI: Sendable {
         case "/api/item/thumbnail" where get: return try await thumbnail(request)
         case "/api/item/similar" where get: return try await similar(request)
         case "/api/item/update" where post: return try await update(request)
+        case "/api/item/updateMany" where post: return try await updateMany(request)
         case "/api/item/moveToTrash" where post: return try await moveToTrash(request)
         case "/api/item/deletePermanently" where post: return try await deletePermanently(request)
         case "/api/folder/list" where get: return try await folderList()
@@ -78,7 +93,7 @@ public struct RefbinRESTAPI: Sendable {
         default:
             let known = ["/api/application/info", "/api/item/addFromURL", "/api/item/addFromURLs", "/api/item/addFromPath",
                          "/api/item/addFromPaths", "/api/item/list", "/api/item/info", "/api/item/thumbnail", "/api/item/similar",
-                         "/api/item/update", "/api/item/moveToTrash", "/api/item/deletePermanently", "/api/folder/list", "/api/folder/create",
+                         "/api/item/update", "/api/item/updateMany", "/api/item/moveToTrash", "/api/item/deletePermanently", "/api/folder/list", "/api/folder/create",
                          "/api/folder/rename", "/api/library/info", "/api/tag/list", "/api/smartFolder/list"]
             return known.contains(request.path)
                 ? .error(405, "Method \(request.method) is not allowed for \(request.path).")
@@ -245,16 +260,50 @@ public struct RefbinRESTAPI: Sendable {
         let id = try Self.requiredID(body["id"], name: "id")
         let session = try await library()
         guard try await session.asset(id: id) != nil else { throw HTTPError.notFound("No item with id \(id).") }
+        try await session.recordingChanges(.edit) { try await Self.applyEdit(body, to: [id], session) }
+        let item = try await session.writer.read { db in Self.encode(try Self.items(db, ids: [id]).first ?? NSNull()) }
+        return .success(raw: item)
+    }
+
+    /// Most items one `item/updateMany` request may change.
+    public static let maxBatchUpdate = 500
+
+    /// The same edit applied to many items, recorded as one batch in the change history.
+    private func updateMany(_ request: HTTPRequest) async throws -> HTTPResponse {
+        let body = try request.jsonBody()
+        guard let raw = body["itemIds"] as? [Any], !raw.isEmpty else { throw HTTPError.badRequest("\"itemIds\" must be a non-empty array.") }
+        guard raw.count <= Self.maxBatchUpdate else {
+            throw HTTPError.badRequest("Update at most \(Self.maxBatchUpdate) items per request.")
+        }
+        let ids = Array(Set(try raw.map { try Self.requiredID($0, name: "itemIds") })).sorted()
+        guard ["tags", "addTags", "removeTags", "star", "annotation", "url"].contains(where: { body[$0] != nil }) else {
+            throw HTTPError.badRequest("Nothing to change: give tags, addTags, removeTags, star, annotation or url.")
+        }
+        let session = try await library()
+        let existing = try await session.writer.read { db in
+            try Set(AssetID.fetchAll(db, sql: "SELECT id FROM asset WHERE id IN (SELECT value FROM json_each(?))",
+                                     arguments: ["[" + ids.map(String.init).joined(separator: ",") + "]"]))
+        }
+        let missing = ids.filter { !existing.contains($0) }
+        guard missing.isEmpty else {
+            throw HTTPError.notFound("No item with id \(missing.map(String.init).joined(separator: ", ")). Nothing was changed.")
+        }
+        let changeID = try await session.recordingChanges(.edit) { try await Self.applyEdit(body, to: ids, session) }
+        var changed = 0
+        if let changeID { changed = try await session.changeSet(id: changeID)?.itemCount ?? 0 }
+        return .success(["updated": changed, "changeId": changeID.map { String($0) } ?? NSNull()] as [String: Any])
+    }
+
+    /// Applies the edit fields of an `item/update` or `item/updateMany` body.
+    static func applyEdit(_ body: [String: Any], to ids: [AssetID], _ session: LibrarySession) async throws {
         var change = AssetChange()
         if let note = body["annotation"] as? String { change.note = note }
         if let url = body["url"] as? String { change.sourceURL = .some(url.isEmpty ? nil : url) }
         if let star = Self.int(body["star"]) { change.rating = star }
-        try await session.update([id], with: change)
-        if let tags = body["tags"] as? [String] { try await session.setTags(tags, for: [id]) }
+        if change != AssetChange() { try await session.update(ids, with: change) }
+        if let tags = body["tags"] as? [String] { try await session.setTags(tags, for: ids) }
         let add = body["addTags"] as? [String] ?? [], remove = body["removeTags"] as? [String] ?? []
-        if !add.isEmpty || !remove.isEmpty { try await session.modifyTags(adding: add, removing: remove, for: [id]) }
-        let item = try await session.writer.read { db in Self.encode(try Self.items(db, ids: [id]).first ?? NSNull()) }
-        return .success(raw: item)
+        if !add.isEmpty || !remove.isEmpty { try await session.modifyTags(adding: add, removing: remove, for: ids) }
     }
 
     private func moveToTrash(_ request: HTTPRequest) async throws -> HTTPResponse {

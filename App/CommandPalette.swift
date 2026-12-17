@@ -168,6 +168,11 @@ enum CommandPalette {
                                      symbol: "swatchpalette", keywords: ["palette", "colors", "colours", "swatch", "board"]) {
                 actions.openWindow(PaletteBoardView.windowID)
             })
+            items.append(PaletteItem(id: "action.history", category: .action, title: String(localized: "Show History"),
+                                     symbol: "clock.arrow.circlepath",
+                                     keywords: ["history", "undo", "log", "changes", "ai", "assistant", "revert"]) {
+                actions.openWindow(HistoryView.windowID)
+            })
             items.append(PaletteItem(id: "action.tags", category: .action, title: String(localized: "Manage Tags…"),
                                      symbol: "tag", keywords: ["tags", "manage"]) { model.isTagManagerPresented = true })
             if !model.selectedAssetIDs.isEmpty {

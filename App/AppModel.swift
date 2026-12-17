@@ -130,6 +130,15 @@ final class AppModel {
 
     var errorMessage: String?
 
+    // MARK: History
+
+    /// Recorded batches of changes, newest first (History window).
+    var changeSets: [ChangeSet] = []
+    /// Newest batch already seen; batches after it get an Edit › Undo entry.
+    @ObservationIgnored var lastSeenChangeSetID: Int64?
+    /// The main window's undo manager, for ⌘Z.
+    @ObservationIgnored weak var undoManager: UndoManager?
+
     // MARK: Host services (Phase 5 plugin / API boundary)
 
     let notificationService = LocalNotificationService()
@@ -138,7 +147,7 @@ final class AppModel {
     let localAPI = LocalAPIController()
 
     @ObservationIgnored private var assetTask: Task<Void, Never>?
-    @ObservationIgnored private var libraryTasks: [Task<Void, Never>] = []
+    @ObservationIgnored var libraryTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
     // MARK: - Lifecycle
@@ -188,6 +197,7 @@ final class AppModel {
             remember(effective, makeCurrent: true)
             sidebarSelection = .all
             startLibraryObservation(session)
+            startHistoryObservation(session)
             restartAssetObservation()
             await session.start()
         } catch {
@@ -205,6 +215,7 @@ final class AppModel {
         folders = []
         smartFolders = []
         tagCatalog = TagCatalog()
+        resetHistory()
         quickFilter = QuickFilter()
         similarityTarget = nil
         summary = LibrarySummary()

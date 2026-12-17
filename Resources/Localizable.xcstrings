@@ -17,6 +17,56 @@
         }
       }
     },
+    "%@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$@ · %3$lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$@ · %3$lld items"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %3$lld 个项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %3$lld 個項目"
+          }
+        }
+      }
+    },
     "%lld Eagle entries had no readable file and were skipped.": {
       "localizations": {
         "en": {
@@ -525,6 +575,40 @@
         }
       }
     },
+    "%lld items were left as they are because they were changed again later or no longer exist.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item was left as it is because it was changed again later or no longer exists."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items were left as they are because they were changed again later or no longer exist."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个项目保持不变：它们之后又被改过，或者已经不存在。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個項目保持不變：它們之後又被改過，或者已經不存在。"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -609,6 +693,22 @@
         }
       }
     },
+    "(empty)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（空）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（空）"
+          }
+        }
+      }
+    },
     ", ": {
       "localizations": {
         "zh-Hans": {
@@ -637,6 +737,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refbin 有新版本可用"
+          }
+        }
+      }
+    },
+    "AI Assistant": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助理"
+          }
+        }
+      }
+    },
+    "AI Assistants": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助理"
           }
         }
       }
@@ -879,6 +1011,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有外掛"
+          }
+        }
+      }
+    },
+    "All Sources": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部来源"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部來源"
           }
         }
       }
@@ -1265,6 +1413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法顯示此檔案"
+          }
+        }
+      }
+    },
+    "Changes to tags, ratings, notes, file names and the trash appear here, whether you, a plugin, an AI assistant or another app made them. Each one can be undone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对标签、评分、备注、文件名和废纸篓的改动都会记录在这里，不论是你、插件、AI 助手还是其他 App 做的。每一条都可以撤销。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對標籤、評分、備註、檔名和垃圾桶的變更都會記錄在這裡，不論是你、外掛、AI 助理還是其他 App 做的。每一筆都可以還原。"
           }
         }
       }
@@ -2245,6 +2409,38 @@
         }
       }
     },
+    "Deleted Tag “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除标签“%@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除標籤「%@」"
+          }
+        }
+      }
+    },
+    "Deleted item (#%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除的项目（#%@）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已刪除的項目（#%@）"
+          }
+        }
+      }
+    },
     "Destination": {
       "localizations": {
         "zh-Hans": {
@@ -2517,6 +2713,22 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        }
+      }
+    },
     "Edit Smart Folder": {
       "localizations": {
         "zh-Hans": {
@@ -2577,6 +2789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "編輯標籤和評分…"
+          }
+        }
+      }
+    },
+    "Edited %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改了%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改了%@"
           }
         }
       }
@@ -2835,6 +3063,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "字族"
+          }
+        }
+      }
+    },
+    "File Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔名"
           }
         }
       }
@@ -3319,6 +3563,38 @@
         }
       }
     },
+    "History": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作記錄"
+          }
+        }
+      }
+    },
+    "History is kept for 90 days.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作记录保留 90 天。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作記錄保留 90 天。"
+          }
+        }
+      }
+    },
     "Images that look nearly the same (resized, re-encoded or lightly edited) are listed here.": {
       "localizations": {
         "zh-Hans": {
@@ -3411,6 +3687,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯入…"
+          }
+        }
+      }
+    },
+    "In Trash": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在废纸篓中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在垃圾桶中"
           }
         }
       }
@@ -4249,6 +4541,22 @@
         }
       }
     },
+    "Moved to Trash": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移到废纸篓"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移到垃圾桶"
+          }
+        }
+      }
+    },
     "My Library": {
       "localizations": {
         "zh-Hans": {
@@ -4441,6 +4749,22 @@
         }
       }
     },
+    "No Changes Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有改动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有變更"
+          }
+        }
+      }
+    },
     "No Identical Files": {
       "localizations": {
         "zh-Hans": {
@@ -4501,6 +4825,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無資源庫"
+          }
+        }
+      }
+    },
+    "No Library Open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有打开资源库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有開啟資料庫"
           }
         }
       }
@@ -4763,6 +5103,22 @@
         }
       }
     },
+    "No rating": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无评分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無評分"
+          }
+        }
+      }
+    },
     "No releases have been published on GitHub yet.": {
       "localizations": {
         "zh-Hans": {
@@ -4823,6 +5179,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法使用"
+          }
+        }
+      }
+    },
+    "Not in Trash": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在废纸篓中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在垃圾桶中"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備註"
           }
         }
       }
@@ -5161,6 +5549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "橙色"
+          }
+        }
+      }
+    },
+    "Other Apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他 App"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他 App"
           }
         }
       }
@@ -5535,6 +5939,22 @@
         }
       }
     },
+    "Put back the values from before this change. Items changed again since are left as they are.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复成这次改动之前的值。之后又被改过的项目保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原成這次變更之前的值。之後又被改過的項目保持不變。"
+          }
+        }
+      }
+    },
     "Quality": {
       "localizations": {
         "zh-Hans": {
@@ -5643,6 +6063,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "紅色"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
           }
         }
       }
@@ -6177,6 +6613,38 @@
         }
       }
     },
+    "Renamed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新命名"
+          }
+        }
+      }
+    },
+    "Renamed Tag %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名标签 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新命名標籤 %@"
+          }
+        }
+      }
+    },
     "Rename…": {
       "localizations": {
         "zh-Hans": {
@@ -6285,6 +6753,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "還原"
+          }
+        }
+      }
+    },
+    "Restored from Trash": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从废纸篓恢复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從垃圾桶復原"
           }
         }
       }
@@ -6579,6 +7063,38 @@
         }
       }
     },
+    "See which items it changed, with the values before and after.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看它改了哪些项目，以及改动前后的值。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看它改了哪些項目，以及變更前後的值。"
+          }
+        }
+      }
+    },
+    "Select a Change": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一条记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇一筆記錄"
+          }
+        }
+      }
+    },
     "Select at least one item first.": {
       "localizations": {
         "zh-Hans": {
@@ -6723,6 +7239,22 @@
         }
       }
     },
+    "Show History": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示操作记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示操作記錄"
+          }
+        }
+      }
+    },
     "Show Inspector": {
       "localizations": {
         "zh-Hans": {
@@ -6803,6 +7335,22 @@
         }
       }
     },
+    "Show changes made by": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看谁做的改动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看誰做的變更"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "zh-Hans": {
@@ -6815,6 +7363,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 Finder 中顯示"
+          }
+        }
+      }
+    },
+    "Show in Gallery": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在画廊中显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在畫廊中顯示"
           }
         }
       }
@@ -7865,6 +8429,70 @@
         }
       }
     },
+    "Undid “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销“%@”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原「%@」"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原"
+          }
+        }
+      }
+    },
+    "Undone": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已還原"
+          }
+        }
+      }
+    },
+    "Undone %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销于 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原於 %@"
+          }
+        }
+      }
+    },
     "Ungrouped": {
       "localizations": {
         "zh-Hans": {
@@ -8183,6 +8811,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "黃色"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我"
           }
         }
       }

@@ -50,6 +50,12 @@ public struct PluginHostAPI: Sendable {
     ]
 
     public func call(_ method: String, _ params: JSONValue) async throws -> JSONValue {
+        try await ChangeContext.$source.withValue(ChangeSource(kind: .plugin, name: plugin.name, session: plugin.id)) {
+            try await dispatch(method, params)
+        }
+    }
+
+    private func dispatch(_ method: String, _ params: JSONValue) async throws -> JSONValue {
         guard let entry = Self.methods[method] else { throw PluginError.unknownMethod(method) }
         if let permission = entry { try require(permission) }
         guard settings.isEnabled(plugin.id) else { throw PluginError.disabled }
@@ -181,14 +187,16 @@ public struct PluginHostAPI: Sendable {
         if let rating = params["rating"]?.int ?? params["star"]?.int { change.rating = min(max(rating, 0), 5) }
         if let note = params["note"]?.string ?? params["annotation"]?.string { change.note = note }
         if let url = params["url"] ?? params["sourceURL"] { change.sourceURL = .some(url.string.flatMap { $0.isEmpty ? nil : $0 }) }
-        if change != AssetChange() { try await session.update(ids, with: change) }
-        if let tags = params["tags"]?.array {
-            try await session.setTags(tags.compactMap(\.string), for: ids)
-        }
-        let add = params["addTags"]?.array?.compactMap(\.string) ?? []
-        let remove = params["removeTags"]?.array?.compactMap(\.string) ?? []
-        if !add.isEmpty || !remove.isEmpty {
-            try await session.modifyTags(adding: add, removing: remove, for: ids)
+        try await session.recordingChanges(.edit) {
+            if change != AssetChange() { try await session.update(ids, with: change) }
+            if let tags = params["tags"]?.array {
+                try await session.setTags(tags.compactMap(\.string), for: ids)
+            }
+            let add = params["addTags"]?.array?.compactMap(\.string) ?? []
+            let remove = params["removeTags"]?.array?.compactMap(\.string) ?? []
+            if !add.isEmpty || !remove.isEmpty {
+                try await session.modifyTags(adding: add, removing: remove, for: ids)
+            }
         }
         return try await items(ids)
     }

@@ -145,8 +145,10 @@ extension LibrarySession {
             guard let id = asset.id, let orientation = Orientation(width: asset.width, height: asset.height) else { continue }
             groups[orientation, default: []].append(id)
         }
-        for (orientation, ids) in groups {
-            try await modifyTags(adding: [orientation.tagName], removing: [], for: ids)
+        try await recordingChanges(.edit) {
+            for (orientation, ids) in groups {
+                try await modifyTags(adding: [orientation.tagName], removing: [], for: ids)
+            }
         }
         return groups.values.reduce(0) { $0 + $1.count }
     }
@@ -154,13 +156,15 @@ extension LibrarySession {
     /// Applies tags and rating to every item in `ids`.
     public func apply(_ edit: BatchTagEdit, to ids: [AssetID]) async throws {
         guard !ids.isEmpty, !edit.isEmpty else { return }
-        if edit.replacesTags {
-            try await setTags(edit.tags, for: ids)
-        } else if !edit.tags.isEmpty || !edit.removedTags.isEmpty {
-            try await modifyTags(adding: edit.tags, removing: edit.removedTags, for: ids)
-        }
-        if let rating = edit.rating {
-            try await update(ids, with: AssetChange(rating: min(max(rating, 0), 5)))
+        try await recordingChanges(.edit) {
+            if edit.replacesTags {
+                try await setTags(edit.tags, for: ids)
+            } else if !edit.tags.isEmpty || !edit.removedTags.isEmpty {
+                try await modifyTags(adding: edit.tags, removing: edit.removedTags, for: ids)
+            }
+            if let rating = edit.rating {
+                try await update(ids, with: AssetChange(rating: min(max(rating, 0), 5)))
+            }
         }
     }
 

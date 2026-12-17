@@ -1409,6 +1409,38 @@
         }
       }
     },
+    "This change has already been undone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条改动已经撤销过了。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這筆變更已經還原過了。"
+          }
+        }
+      }
+    },
+    "This change is no longer in the history.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作记录里已经没有这条改动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作記錄裡已經沒有這筆變更。"
+          }
+        }
+      }
+    },
     "This folder does not correspond to a folder on disk.": {
       "localizations": {
         "zh-Hans": {

@@ -1,14 +1,32 @@
 import Foundation
 import MCP
+import os
+
+/// Who refbin-mcp is acting for: Refbin records it with every change, so the user can see
+/// (and undo) what an AI assistant did. The client name arrives with MCP `initialize`.
+public final class ClientIdentity: Sendable {
+    /// One id per refbin-mcp process, grouping one conversation's changes.
+    public let session = UUID().uuidString
+    private let state = OSAllocatedUnfairLock<String?>(initialState: nil)
+
+    public init() {}
+
+    public var clientName: String? {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
+    }
+}
 
 /// A small client for Refbin's Local REST API. Responses are decoded into MCP `Value`s so
 /// they can be reshaped and returned to the model without extra model types.
 public struct RefbinAPIClient: Sendable {
     public var endpoint: Endpoint
+    public let identity: ClientIdentity
     private let session: URLSession
 
-    public init(endpoint: Endpoint) {
+    public init(endpoint: Endpoint, identity: ClientIdentity = ClientIdentity()) {
         self.endpoint = endpoint
+        self.identity = identity
         let configuration = URLSessionConfiguration.ephemeral
         // Long enough for a permanent deletion's password prompt (45 s in Refbin).
         configuration.timeoutIntervalForRequest = 90
@@ -58,6 +76,12 @@ public struct RefbinAPIClient: Sendable {
         var request = request
         if let token = endpoint.token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         request.setValue("refbin-mcp", forHTTPHeaderField: "User-Agent")
+        request.setValue(identity.session, forHTTPHeaderField: "X-Refbin-Session")
+        if let name = identity.clientName {
+            // Header values must be visible ASCII; keep a readable name.
+            let ascii = String(name.unicodeScalars.filter { $0.isASCII && $0.value >= 0x20 && $0.value < 0x7F }.prefix(80))
+            if !ascii.isEmpty { request.setValue(ascii, forHTTPHeaderField: "X-Refbin-Client") }
+        }
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { throw RefbinMCPError.unreachable(endpoint.baseURL) }

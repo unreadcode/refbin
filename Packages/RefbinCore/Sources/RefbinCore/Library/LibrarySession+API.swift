@@ -219,7 +219,7 @@ extension LibrarySession {
 
     /// Adds and removes tags (by name, case-insensitive) without touching the others.
     public func modifyTags(adding add: [String], removing remove: [String], for ids: [AssetID]) async throws {
-        try await writer.write { db in
+        try await recordedWrite(.edit, fields: [.tags], ids: ids) { db in
             for id in ids {
                 try Self.apply(AddItemOptions(tags: add), to: id, db)
                 for name in remove {

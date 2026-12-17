@@ -35,6 +35,12 @@ struct RefbinApp: App {
         }
         .defaultSize(width: 760, height: 560)
 
+        Window("History", id: HistoryView.windowID) {
+            HistoryView()
+                .environment(model)
+        }
+        .defaultSize(width: 960, height: 620)
+
         Window("Plugin Console", id: PluginConsoleView.windowID) {
             PluginConsoleView()
                 .environment(model)

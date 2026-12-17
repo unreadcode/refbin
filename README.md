@@ -149,6 +149,7 @@ Works with PNG, JPEG, WebP, GIF, HEIC, AVIF, TIFF, BMP, SVG, PDF, camera RAW, PS
 | ⌥⌘I | Show or hide the inspector |
 | ⇧⌘R | Reveal in Finder |
 | ⌘⌫ | Move to Trash |
+| ⌘Z · ⌘Y | Undo your last change · show History |
 | ⌃⌥D | Floating collector (any app; set in Settings) |
 
 </details>
@@ -192,7 +193,7 @@ Script your library from anything on your Mac, with a token and local-only acces
 2. In **Settings › MCP**, click **Copy MCP JSON Configuration**.
 3. Paste it into your assistant's MCP settings, then ask: *"Find red posters with the word SALE and tag them `campaign`."*
 
-Assistants move things to the trash; permanent deletion always waits for your Touch ID or password in Refbin.
+Assistants move things to the trash; permanent deletion always waits for your Touch ID or password in Refbin. Everything an assistant changes (tags, ratings, notes, names, trash) is listed in **Edit › Show History** with the values before and after, and each batch can be undone in one click.
 
 <details>
 <summary><b>MCP configuration</b></summary>
@@ -213,7 +214,7 @@ claude mcp add --scope user refbin -- /Applications/Refbin.app/Contents/Helpers/
 | `find_similar_assets` · `get_asset_info` | Visually similar items · full details and file path |
 | `list_folders` · `list_tags` · `list_smart_folders` | Library structure |
 | `import_from_path` · `import_from_url` · `create_folder` | Add content |
-| `update_asset` | Tags, rating, note, source URL |
+| `update_asset` · `update_assets` | Tags, rating, note, source URL · the same change to many items, undoable as one step in History |
 | `move_to_trash` · `delete_permanently` | Reversible removal · permanent, after you confirm in Refbin |
 
 `refbin-mcp --check` tests the connection.
@@ -229,7 +230,7 @@ The server listens on `127.0.0.1` (port set in Settings › Local API) under `/a
 | :-- | :-- |
 | GET | `application/info` · `library/info` |
 | GET | `item/list` · `item/info` · `item/similar` · `item/thumbnail` |
-| POST | `item/addFromURL(s)` · `item/addFromPath(s)` · `item/update` |
+| POST | `item/addFromURL(s)` · `item/addFromPath(s)` · `item/update` · `item/updateMany` |
 | POST | `item/moveToTrash` · `item/deletePermanently` |
 | GET | `folder/list` · `tag/list` · `smartFolder/list` |
 | POST | `folder/create` · `folder/rename` |

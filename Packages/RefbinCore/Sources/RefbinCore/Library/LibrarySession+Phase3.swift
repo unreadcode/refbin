@@ -53,7 +53,9 @@ extension LibrarySession: TagGroupService {
     public func renameTag(_ id: TagID, to name: String) async throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw RefbinError.invalidName(name) }
-        try await writer.write { db in
+        let oldName = try await writer.read { db in try String.fetchOne(db, sql: "SELECT name FROM tag WHERE id = ?", arguments: [id]) }
+        try await recordedWrite(.renameTag, detail: oldName.map { "\($0) → \(trimmed)" }, fields: [.tags],
+                                ids: { db in try AssetID.fetchAll(db, sql: "SELECT assetID FROM assetTag WHERE tagID = ?", arguments: [id]) }) { db in
             // Renaming onto an existing name merges the two tags.
             if let existing = try Tag.filter(sql: "name = ? COLLATE NOCASE AND id <> ?", arguments: [trimmed, id]).fetchOne(db),
                let target = existing.id {
@@ -68,7 +70,11 @@ extension LibrarySession: TagGroupService {
     }
 
     public func deleteTag(_ id: TagID) async throws {
-        _ = try await writer.write { db in try Tag.deleteOne(db, key: id) }
+        let name = try await writer.read { db in try String.fetchOne(db, sql: "SELECT name FROM tag WHERE id = ?", arguments: [id]) }
+        _ = try await recordedWrite(.deleteTag, detail: name, fields: [.tags],
+                                    ids: { db in try AssetID.fetchAll(db, sql: "SELECT assetID FROM assetTag WHERE tagID = ?", arguments: [id]) }) { db in
+            try Tag.deleteOne(db, key: id)
+        }
     }
 }
 

@@ -37,6 +37,11 @@ struct AppCommands: Commands {
                 .disabled(model.selectedAssetIDs.isEmpty)
         }
 
+        CommandGroup(after: .undoRedo) {
+            Button("Show History") { openWindow(id: HistoryView.windowID) }
+                .keyboardShortcut("y", modifiers: .command)
+        }
+
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Move to Trash") { model.moveSelectionToTrash() }

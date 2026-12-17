@@ -48,12 +48,15 @@ public enum RefbinMCPServer {
 
         let endpoint = try Endpoint.resolve(environment: environment)
         logger.info("Using \(endpoint.baseURL.absoluteString) (from \(endpoint.source))")
-        let server = await make(client: RefbinAPIClient(endpoint: endpoint))
+        let client = RefbinAPIClient(endpoint: endpoint)
+        let server = await make(client: client)
         let transport = StdioTransport(
             input: FileDescriptor.standardInput,
             output: FileDescriptor(rawValue: protocolOutput),
             logger: logger)
-        try await server.start(transport: transport)
+        try await server.start(transport: transport) { info, _ in
+            client.identity.clientName = info.title ?? info.name
+        }
         await server.waitUntilCompleted()
         await server.stop()
     }

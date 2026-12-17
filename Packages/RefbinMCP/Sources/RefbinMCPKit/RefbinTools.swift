@@ -96,7 +96,7 @@ public enum RefbinTools {
         ),
         Tool(
             name: "update_asset",
-            description: "Change an item's tags, rating, note or source URL. Use add_tags/remove_tags to edit tags without replacing the others; `tags` replaces them all.",
+            description: "Change an item's tags, rating, note or source URL. Use add_tags/remove_tags to edit tags without replacing the others; `tags` replaces them all. To make the same change to several items, use update_assets instead. Every change is recorded in Refbin's History, where the user can review and undo it.",
             inputSchema: schema([
                 "id": string("Item id."),
                 "tags": array(of: string("Tag name"), "Replace all tags with these."),
@@ -107,6 +107,25 @@ public enum RefbinTools {
                 "source_url": string("Source URL; an empty string clears it."),
             ], required: ["id"]),
             annotations: .init(title: "Update Asset", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false)
+        ),
+        Tool(
+            name: "update_assets",
+            description: """
+                Make the same change to many items at once (up to 500): add or remove tags, replace all tags, set the rating, \
+                note or source URL. The whole call is recorded as ONE entry in Refbin's History (Window > History), where the \
+                user can see every item it touched, with before and after values, and undo it in one step. Prefer this to \
+                calling update_asset in a loop. Tell the user what you changed; the result's change_id names the entry.
+                """,
+            inputSchema: schema([
+                "ids": array(of: string("Item id"), "Items to change (max 500)."),
+                "tags": array(of: string("Tag name"), "Replace all tags of every item with these."),
+                "add_tags": array(of: string("Tag name"), "Tags to add."),
+                "remove_tags": array(of: string("Tag name"), "Tags to remove."),
+                "rating": integer("Star rating 0–5 (0 clears it).", minimum: 0, maximum: 5),
+                "note": string("Note text (replaces the existing note)."),
+                "source_url": string("Source URL; an empty string clears it."),
+            ], required: ["ids"]),
+            annotations: .init(title: "Update Assets", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false)
         ),
         Tool(
             name: "move_to_trash",
@@ -248,6 +267,29 @@ public enum RefbinTools {
             if let url = try args.string("source_url") { body["url"] = .string(url) }
             guard body.count > 1 else { throw RefbinMCPError.invalidArgument("Nothing to change: give tags, add_tags, remove_tags, rating, note or source_url.") }
             return json(["item": details(try await client.post("item/update", body: body))])
+
+        case "update_assets":
+            guard let ids = try args.strings("ids"), !ids.isEmpty else { throw RefbinMCPError.invalidArgument("`ids` must list at least one item id.") }
+            guard ids.count <= 500 else { throw RefbinMCPError.invalidArgument("Update at most 500 items per call.") }
+            for id in ids where Int64(id) == nil { throw RefbinMCPError.invalidArgument("\"\(id)\" is not a Refbin item id.") }
+            var body: [String: Value] = ["itemIds": .array(ids.map(Value.string))]
+            if let tags = try args.strings("tags") { body["tags"] = .array(tags.map(Value.string)) }
+            if let add = try args.strings("add_tags") { body["addTags"] = .array(add.map(Value.string)) }
+            if let remove = try args.strings("remove_tags") { body["removeTags"] = .array(remove.map(Value.string)) }
+            if let rating = try args.int("rating", in: 0...5) { body["star"] = .int(rating) }
+            if let note = try args.string("note") { body["annotation"] = .string(note) }
+            if let url = try args.string("source_url") { body["url"] = .string(url) }
+            guard body.count > 1 else { throw RefbinMCPError.invalidArgument("Nothing to change: give tags, add_tags, remove_tags, rating, note or source_url.") }
+            let result = try await client.post("item/updateMany", body: body)
+            let changed = result.objectValue?["updated"] ?? .int(0)
+            let changeID = result.objectValue?["changeId"] ?? .null
+            return json([
+                "updated": changed,
+                "change_id": changeID,
+                "note": .string(changeID == .null
+                    ? "Nothing changed: the items already had these values."
+                    : "Recorded in Refbin's History (Window > History); the user can undo this change there."),
+            ])
 
         case "move_to_trash":
             guard let ids = try args.strings("ids"), !ids.isEmpty else { throw RefbinMCPError.invalidArgument("`ids` must list at least one item id.") }

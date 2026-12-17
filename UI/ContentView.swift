@@ -6,6 +6,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.undoManager) private var undoManager
     /// Toolbar widths derived from the detail column (gallery and inspector), the toolbar's
     /// room after the sidebar. Stepped, so a window resize only touches the toolbar a few
     /// times instead of on every animation frame.
@@ -82,6 +83,7 @@ struct ContentView: View {
         .toolbar { toolbarContent }
         .onAppear {
             model.openWindowHandler = { [openWindow] in openWindow(id: $0) }
+            model.undoManager = undoManager
             model.updates.presentWindow = { [openWindow] in openWindow(id: UpdateView.windowID) }
             model.updates.start()
             #if DEBUG

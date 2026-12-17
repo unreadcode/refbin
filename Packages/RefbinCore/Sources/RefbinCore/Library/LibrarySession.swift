@@ -48,6 +48,7 @@ public final class LibrarySession: Sendable {
 
     /// Initial scan + FSEvents watching + background metadata pass.
     public func start() async {
+        await pruneChangeLog()
         await indexer.start()
     }
 
@@ -100,23 +101,30 @@ extension LibrarySession: AssetService {
     }
 
     public func update(_ ids: [AssetID], with change: AssetChange) async throws {
-        if let name = change.fileName {
-            guard ids.count == 1, let id = ids.first else { return }
-            try await rename(id, to: name)
-        }
-        try await writer.write { db in
-            for id in ids {
-                guard var asset = try Asset.fetchOne(db, key: id) else { continue }
-                if let rating = change.rating { asset.rating = min(max(rating, 0), 5) }
-                if let note = change.note { asset.note = note }
-                if let sourceURL = change.sourceURL { asset.sourceURL = sourceURL }
-                try asset.update(db)
+        try await recordingChanges(change.fileName != nil ? .rename : .edit) {
+            if let name = change.fileName {
+                guard ids.count == 1, let id = ids.first else { return }
+                try await rename(id, to: name)
+            }
+            var fields = Set<ChangeField>()
+            if change.rating != nil { fields.insert(.rating) }
+            if change.note != nil { fields.insert(.note) }
+            if change.sourceURL != nil { fields.insert(.sourceURL) }
+            guard !fields.isEmpty else { return }
+            try await recordedWrite(.edit, fields: fields, ids: ids) { db in
+                for id in ids {
+                    guard var asset = try Asset.fetchOne(db, key: id) else { continue }
+                    if let rating = change.rating { asset.rating = min(max(rating, 0), 5) }
+                    if let note = change.note { asset.note = note }
+                    if let sourceURL = change.sourceURL { asset.sourceURL = sourceURL }
+                    try asset.update(db)
+                }
             }
         }
     }
 
     /// Renames the file on disk, then the record (so the indexer sees a known path).
-    private func rename(_ id: AssetID, to newName: String) async throws {
+    func rename(_ id: AssetID, to newName: String) async throws {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/"), !trimmed.hasPrefix(".") else {
             throw RefbinError.invalidName(newName)
@@ -131,7 +139,7 @@ extension LibrarySession: AssetService {
         let parent = RefbinPaths.parent(of: asset.relativePath)
         let newRelative = parent.isEmpty ? trimmed : parent + "/" + trimmed
         let newExtension = (trimmed as NSString).pathExtension.lowercased()
-        try await writer.write { db in
+        try await recordedWrite(.rename, fields: [.fileName], ids: [id]) { db in
             try db.execute(
                 sql: "UPDATE asset SET relativePath = ?, fileName = ?, fileExtension = ? WHERE id = ?",
                 arguments: [newRelative, trimmed, newExtension, id]
@@ -151,15 +159,15 @@ extension LibrarySession: AssetService {
     }
 
     public func moveToTrash(_ ids: [AssetID]) async throws {
-        try await setDeleted(ids, at: Date())
+        try await setDeleted(ids, at: Date(), action: .trash)
     }
 
     public func restoreFromTrash(_ ids: [AssetID]) async throws {
-        try await setDeleted(ids, at: nil)
+        try await setDeleted(ids, at: nil, action: .restore)
     }
 
-    private func setDeleted(_ ids: [AssetID], at date: Date?) async throws {
-        _ = try await writer.write { db in
+    private func setDeleted(_ ids: [AssetID], at date: Date?, action: ChangeAction) async throws {
+        _ = try await recordedWrite(action, fields: [.trashed], ids: ids) { db in
             try Asset
                 .filter(ids: ids)
                 .updateAll(db, Asset.Columns.deletedAt.set(to: date))
@@ -252,26 +260,31 @@ extension LibrarySession: TagService {
     }
 
     public func setTags(_ names: [String], for assets: [AssetID]) async throws {
-        let cleaned = names.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        try await writer.write { db in
-            // Tag names are case-insensitive: "Logo" and "logo" are the same tag.
-            var tagIDs = Set<TagID>()
-            for name in cleaned {
-                if let existing = try Tag.filter(sql: "name = ? COLLATE NOCASE", arguments: [name]).fetchOne(db),
-                   let id = existing.id {
-                    tagIDs.insert(id)
-                } else {
-                    var tag = Tag(name: name)
-                    try tag.insert(db)
-                    if let id = tag.id { tagIDs.insert(id) }
-                }
-            }
+        try await recordedWrite(.edit, fields: [.tags], ids: assets) { db in
             for assetID in assets {
-                try db.execute(sql: "DELETE FROM assetTag WHERE assetID = ?", arguments: [assetID])
-                for tagID in tagIDs {
-                    try AssetTag(assetID: assetID, tagID: tagID).insert(db)
-                }
+                try Self.replaceTags(db, names: names, for: assetID)
             }
+        }
+    }
+
+    /// Makes `names` the item's tags (case-insensitive; missing tags are created).
+    static func replaceTags(_ db: Database, names: [String], for assetID: AssetID) throws {
+        let cleaned = names.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        // Tag names are case-insensitive: "Logo" and "logo" are the same tag.
+        var tagIDs = Set<TagID>()
+        for name in cleaned {
+            if let existing = try Tag.filter(sql: "name = ? COLLATE NOCASE", arguments: [name]).fetchOne(db),
+               let id = existing.id {
+                tagIDs.insert(id)
+            } else {
+                var tag = Tag(name: name)
+                try tag.insert(db)
+                if let id = tag.id { tagIDs.insert(id) }
+            }
+        }
+        try db.execute(sql: "DELETE FROM assetTag WHERE assetID = ?", arguments: [assetID])
+        for tagID in tagIDs {
+            try AssetTag(assetID: assetID, tagID: tagID).insert(db)
         }
     }
 }
@@ -412,22 +425,24 @@ extension LibrarySession: BatchService {
         }
         var result = BatchRenameResult()
         let now = Date()
-        for (index, asset) in assets.enumerated() {
-            guard let id = asset.id else { continue }
-            let desired = template.fileName(for: asset, index: index, now: now)
-            guard !desired.isEmpty, desired != asset.fileName,
-                  !(desired as NSString).deletingPathExtension.isEmpty
-            else {
-                result.unchanged += 1
-                continue
-            }
-            let directory = fileURL(for: asset).deletingLastPathComponent()
-            let finalName = Self.uniqueDestination(for: desired, in: directory).lastPathComponent
-            do {
-                try await rename(id, to: finalName)
-                result.renamed += 1
-            } catch {
-                result.failures.append(asset.fileName)
+        try await recordingChanges(.rename) {
+            for (index, asset) in assets.enumerated() {
+                guard let id = asset.id else { continue }
+                let desired = template.fileName(for: asset, index: index, now: now)
+                guard !desired.isEmpty, desired != asset.fileName,
+                      !(desired as NSString).deletingPathExtension.isEmpty
+                else {
+                    result.unchanged += 1
+                    continue
+                }
+                let directory = fileURL(for: asset).deletingLastPathComponent()
+                let finalName = Self.uniqueDestination(for: desired, in: directory).lastPathComponent
+                do {
+                    try await rename(id, to: finalName)
+                    result.renamed += 1
+                } catch {
+                    result.failures.append(asset.fileName)
+                }
             }
         }
         return result

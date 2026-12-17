@@ -149,6 +149,7 @@
 | ⌥⌘I | 显示或隐藏检查器 |
 | ⇧⌘R | 在访达中显示 |
 | ⌘⌫ | 移到废纸篓 |
+| ⌘Z · ⌘Y | 撤销你刚才的改动 · 显示操作记录 |
 | ⌃⌥D | 悬浮收集窗（任何应用中可用，可在设置里修改） |
 
 </details>
@@ -192,7 +193,7 @@
 2. 在 **设置 › MCP** 中点 **拷贝 MCP JSON 配置**。
 3. 粘贴到 AI 助手的 MCP 设置里，然后说：“找出带有 SALE 字样的红色海报，打上 `campaign` 标签”。
 
-AI 助手只会把文件移到废纸篓；永久删除一律要你在 Refbin 中用触控 ID 或密码确认。
+AI 助手只会把文件移到废纸篓；永久删除一律要你在 Refbin 中用触控 ID 或密码确认。AI 改过的标签、评分、备注、文件名和废纸篓状态都会列在「编辑 › 显示操作记录」里，附带改动前后的值，每一批都能一键撤销。
 
 <details>
 <summary><b>MCP 配置</b></summary>
@@ -213,7 +214,7 @@ claude mcp add --scope user refbin -- /Applications/Refbin.app/Contents/Helpers/
 | `find_similar_assets` · `get_asset_info` | 相似图片 · 完整信息与文件路径 |
 | `list_folders` · `list_tags` · `list_smart_folders` | 资源库结构 |
 | `import_from_path` · `import_from_url` · `create_folder` | 添加内容 |
-| `update_asset` | 标签、评分、备注、来源网址 |
+| `update_asset` · `update_assets` | 标签、评分、备注、来源网址 · 批量做同一处修改，在操作记录里可一步撤销 |
 | `move_to_trash` · `delete_permanently` | 可恢复的删除 · 在 Refbin 中确认后永久删除 |
 
 `refbin-mcp --check` 可以检查连接。
@@ -229,7 +230,7 @@ claude mcp add --scope user refbin -- /Applications/Refbin.app/Contents/Helpers/
 | :-- | :-- |
 | GET | `application/info` · `library/info` |
 | GET | `item/list` · `item/info` · `item/similar` · `item/thumbnail` |
-| POST | `item/addFromURL(s)` · `item/addFromPath(s)` · `item/update` |
+| POST | `item/addFromURL(s)` · `item/addFromPath(s)` · `item/update` · `item/updateMany` |
 | POST | `item/moveToTrash` · `item/deletePermanently` |
 | GET | `folder/list` · `tag/list` · `smartFolder/list` |
 | POST | `folder/create` · `folder/rename` |
