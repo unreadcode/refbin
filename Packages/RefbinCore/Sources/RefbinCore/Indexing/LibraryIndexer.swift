@@ -31,6 +31,9 @@ actor LibraryIndexer {
     private var drainWaiters: [CheckedContinuation<Void, Never>] = []
     private var metadataTask: Task<Void, Never>?
     private var analysisTask: Task<Void, Never>?
+    /// Polls for the library folder while its volume is unmounted (FSEvents does not say
+    /// when an unplugged drive comes back).
+    private var rootWaitTask: Task<Void, Never>?
 
     init(rootURL: URL, writer: any DatabaseWriter, thumbnails: ThumbnailService, analyzer: any ImageAnalyzing) {
         self.rootURL = rootURL
@@ -57,6 +60,8 @@ actor LibraryIndexer {
         metadataTask = nil
         analysisTask?.cancel()
         analysisTask = nil
+        rootWaitTask?.cancel()
+        rootWaitTask = nil
     }
 
     /// Scans a subtree now (merging with any pending request) and waits until the queue drains.
@@ -106,9 +111,22 @@ actor LibraryIndexer {
 
         while let requested = pendingScope {
             pendingScope = nil
+            // A missing root (external drive unplugged, network share dropped) scans as an
+            // empty folder, which would delete every record. Wait for it to come back.
+            guard Self.isReachable(rootURL) else {
+                waitForRoot()
+                continue
+            }
             let scope = nearestExistingDirectory(requested)
             do {
                 let result = try DirectoryScanner.scan(root: rootURL, scope: scope)
+                // Unplugged mid-scan: the listing stops short, and applying it would remove
+                // every file it did not reach. Scan again once the drive is back.
+                guard Self.isReachable(rootURL) else {
+                    pendingScope = pendingScope.map { RefbinPaths.commonAncestor($0, scope) } ?? scope
+                    waitForRoot()
+                    break
+                }
                 _ = try await writer.write { db in try LibrarySync.apply(result, to: db) }
             } catch {
                 // A transient error (e.g. directory vanished mid-scan) is retried on the next event.
@@ -118,6 +136,31 @@ actor LibraryIndexer {
         drainWaiters = []
         waiters.forEach { $0.resume() }
         startMetadataPassIfNeeded()
+    }
+
+    /// Rescans everything once the library folder is back.
+    private func waitForRoot() {
+        guard rootWaitTask == nil, watcher != nil else { return }
+        rootWaitTask = Task { [rootURL] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                if Self.isReachable(rootURL) { break }
+            }
+            guard !Task.isCancelled else { return }
+            self.rootReturned()
+        }
+    }
+
+    private func rootReturned() {
+        rootWaitTask = nil
+        requestScan(scope: pendingScope ?? "")
+    }
+
+    /// Whether the library folder is there (its volume mounted). Checked before trusting a
+    /// scan or a read failure, which on an unplugged drive say nothing about the files.
+    static func isReachable(_ rootURL: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: rootURL.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     private func nearestExistingDirectory(_ relative: String) -> String {
@@ -137,6 +180,8 @@ actor LibraryIndexer {
 
     private func startMetadataPassIfNeeded() {
         guard metadataTask == nil else { return }
+        // While the drive is away the pass would only fail; the rescan on its return restarts it.
+        guard Self.isReachable(rootURL) else { return waitForRoot() }
         metadataTask = Task(priority: .utility) { [rootURL, writer, thumbnails] in
             await Self.runMetadataPass(rootURL: rootURL, writer: writer, thumbnails: thumbnails)
             self.metadataPassFinished()
@@ -145,6 +190,7 @@ actor LibraryIndexer {
 
     private func metadataPassFinished() {
         metadataTask = nil
+        guard Self.isReachable(rootURL) else { return waitForRoot() }
         // New pending rows may have arrived while the pass was finishing.
         Task { [writer] in
             let remaining = (try? await writer.read { db in
@@ -167,6 +213,7 @@ actor LibraryIndexer {
 
     private func startAnalysisPassIfNeeded() {
         guard analysisTask == nil, metadataTask == nil else { return }
+        guard Self.isReachable(rootURL) else { return waitForRoot() }
         analysisTask = Task(priority: .background) { [rootURL, writer, analyzer] in
             await Self.runAnalysisPass(rootURL: rootURL, writer: writer, analyzer: analyzer)
             self.analysisPassFinished()
@@ -175,6 +222,7 @@ actor LibraryIndexer {
 
     private func analysisPassFinished() {
         analysisTask = nil
+        guard Self.isReachable(rootURL) else { return waitForRoot() }
         Task { [writer] in
             let remaining = (try? await writer.read { db in try Self.pendingAnalysisCount(db) }) ?? 0
             if remaining > 0 {
@@ -233,6 +281,8 @@ actor LibraryIndexer {
         guard let id = asset.id, let hash = asset.sha256, !Task.isCancelled else { return }
         let url = rootURL.appendingPathComponent(asset.relativePath)
         let analysis = await analyzer.analyze(fileAt: url, format: asset.format)
+        // Unreadable because the drive is gone, not because the file is bad: try again later.
+        if analysis == nil, !isReachable(rootURL) { return }
         try? await writer.write { db in
             // The hash check makes a stale result (file edited during analysis) a no-op.
             guard try String.fetchOne(db, sql: "SELECT sha256 FROM asset WHERE id = ?", arguments: [id]) == hash else { return }
@@ -304,6 +354,8 @@ actor LibraryIndexer {
                 }
                 return collected
             }
+            // Reads failed because the drive went away: keep the rows pending, stop for now.
+            guard isReachable(rootURL) else { return }
 
             do {
                 try await writer.write { db in

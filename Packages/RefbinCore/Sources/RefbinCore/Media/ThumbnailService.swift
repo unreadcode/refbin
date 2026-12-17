@@ -55,12 +55,15 @@ public final class ThumbnailService: Sendable {
     private let cacheDirectory: URL
     private let memory: ThumbnailMemoryCache
     private let limiter: AsyncLimiter
+    /// Indexing's pre-rendering has its own slots, so on-screen cells never queue behind it.
+    private let backgroundLimiter: AsyncLimiter
 
     public init(rootURL: URL, cacheDirectory: URL, memoryCostLimit: Int = 48 << 20, maxConcurrentDecodes: Int = 4) {
         self.rootURL = rootURL
         self.cacheDirectory = cacheDirectory
         self.memory = ThumbnailMemoryCache(costLimitBytes: memoryCostLimit)
         self.limiter = AsyncLimiter(limit: maxConcurrentDecodes)
+        self.backgroundLimiter = AsyncLimiter(limit: LibraryIndexer.metadataConcurrency)
     }
 
     /// Synchronous memory-cache lookup for immediate display when a cell is reused.
@@ -103,11 +106,21 @@ public final class ThumbnailService: Sendable {
     }
 
     /// Generates the disk-cache entry without keeping the image in memory (background indexing).
+    ///
+    /// Stays out of the memory cache: a large folder pre-renders thousands of thumbnails,
+    /// which would evict the ones the gallery is showing.
     public func prewarm(_ asset: Asset, size: ThumbnailSize) async {
         guard let key = cacheKey(asset, size) else { return }
         let diskURL = diskURL(forKey: key)
-        guard !FileManager.default.fileExists(atPath: diskURL.path) else { return }
-        _ = try? await thumbnail(for: asset, size: size)
+        guard !FileManager.default.fileExists(atPath: diskURL.path), memory.image(forKey: key) == nil else { return }
+        let sourceURL = rootURL.appendingPathComponent(asset.relativePath)
+        let format = asset.format
+        _ = try? await backgroundLimiter.run {
+            guard !FileManager.default.fileExists(atPath: diskURL.path) else { return }
+            try Task.checkCancellation()
+            let generated = try await MediaRenderer.image(at: sourceURL, format: format, maxPixels: size.rawValue)
+            Self.writeCache(generated, to: diskURL)
+        }
     }
 
     public func purgeMemory() {

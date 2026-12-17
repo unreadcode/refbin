@@ -170,11 +170,16 @@ struct GalleryView: NSViewRepresentable {
             let modeChanged = previous?.mode != view.mode
             let sizeChanged = previous?.itemSize != view.itemSize
             let contentChanged = previous?.assets != view.assets
+            var idsChanged = false
 
             if contentChanged {
                 assets = view.assets
-                orderedIDs = view.assets.compactMap(\.id)
-                indexByID = Dictionary(orderedIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                let ids = view.assets.compactMap(\.id)
+                idsChanged = ids != orderedIDs
+                if idsChanged {
+                    orderedIDs = ids
+                    indexByID = Dictionary(orderedIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                }
                 if let focus = focusIndex, focus >= orderedIDs.count { focusIndex = nil }
             }
 
@@ -182,8 +187,15 @@ struct GalleryView: NSViewRepresentable {
                 let anchor = sizeChanged && !modeChanged ? scrollAnchor() : nil
                 layout.engine = GalleryLayoutEngine(mode: view.mode, metrics: metrics)
                 layout.aspectRatios = view.assets.map { CGFloat($0.aspectRatio ?? 1) }
-                if contentChanged || modeChanged {
+                if idsChanged || modeChanged {
                     collectionView.reloadData()
+                } else if contentChanged {
+                    // Same items, new fields (indexing fills in sizes and hashes batch by
+                    // batch): relayout and refresh the visible cells in place. A reload would
+                    // recycle every cell and cancel its thumbnail on each batch, so a large
+                    // folder never showed a single thumbnail while it was being indexed.
+                    collectionView.layoutSubtreeIfNeeded()
+                    reconfigureVisibleItems()
                 } else {
                     // Zooming: re-request sharper thumbnails for visible cells only.
                     collectionView.layoutSubtreeIfNeeded()

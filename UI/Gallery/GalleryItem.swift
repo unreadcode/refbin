@@ -6,39 +6,50 @@ import RefbinCore
 class GalleryBaseItem: NSCollectionViewItem {
     let thumbnailView = ThumbnailLayerView()
     private var loadTask: Task<Void, Never>?
+    /// What `loadTask` is fetching: the same request is left running when a cell is refreshed.
+    private var loadingKey: String?
     private(set) var representedID: AssetID?
 
     /// - Parameter deferSharp: the gallery is mid-resize: show any size already in memory
     ///   (or decode the small one) and leave sharper sizes for when the resize settles.
     func loadThumbnail(asset: Asset, thumbnails: ThumbnailService, pixelEdge: CGFloat, deferSharp: Bool = false) {
-        loadTask?.cancel()
         var size = ThumbnailSize.fitting(pixels: pixelEdge)
         let changedAsset = representedID != asset.id
-        representedID = asset.id
         if let cached = thumbnails.cachedThumbnail(for: asset, size: size) {
+            cancelLoading()
+            representedID = asset.id
             thumbnailView.image = cached
             return
         }
         if deferSharp {
             if !changedAsset, thumbnailView.image != nil { return }
             if let any = ThumbnailSize.allCases.reversed().lazy.compactMap({ thumbnails.cachedThumbnail(for: asset, size: $0) }).first {
+                cancelLoading()
+                representedID = asset.id
                 thumbnailView.image = any
                 return
             }
             size = .small
         }
+        // Refreshing a cell (e.g. indexing updated the asset's fields) must not restart a
+        // load that is already fetching exactly this thumbnail.
+        let key = "\(asset.id ?? 0)_\(asset.fileSize)_\(asset.fileModifiedAt.timeIntervalSince1970)_\(size.rawValue)"
+        if !changedAsset, loadTask != nil, loadingKey == key { return }
+        cancelLoading()
+        representedID = asset.id
         #if DEBUG
         PerfProbe.thumbnailRequests += 1
         #endif
         // Keep the previous (smaller) image while zooming in; clear it for a different asset.
         if changedAsset { thumbnailView.image = nil }
         let id = asset.id
+        loadingKey = key
         loadTask = Task { [weak self] in
-            guard let image = try? await thumbnails.thumbnail(for: asset, size: size),
-                  !Task.isCancelled,
-                  let self,
-                  self.representedID == id
-            else { return }
+            let image = try? await thumbnails.thumbnail(for: asset, size: size)
+            guard !Task.isCancelled, let self else { return }
+            self.loadTask = nil
+            self.loadingKey = nil
+            guard let image, self.representedID == id else { return }
             self.thumbnailView.image = image
         }
     }
@@ -46,6 +57,7 @@ class GalleryBaseItem: NSCollectionViewItem {
     func cancelLoading() {
         loadTask?.cancel()
         loadTask = nil
+        loadingKey = nil
     }
 
     override func prepareForReuse() {

@@ -64,19 +64,66 @@ public final class LibrarySession: Sendable {
 
     // MARK: - Observation helper
 
-    func observe<Value: Sendable>(
+    /// Shortest pause between two fetches of one observation.
+    static let minimumObservationInterval: Duration = .milliseconds(250)
+
+    /// Emits `fetch`'s value now and again after each commit, at a bounded rate.
+    ///
+    /// Indexing a large folder commits a batch every few hundred milliseconds. Re-running
+    /// every fetch on every commit (a `ValueObservation`) re-read the whole asset list each
+    /// time and queued every copy for the main actor, which could not keep up: a 30 GB
+    /// folder grew the app past 8 GB. Here commits only mark the value stale; it is fetched
+    /// again at most once per pause, the pause grows with the fetch's own cost (≤ 20 % of
+    /// the time is spent fetching), and only the newest value waits for the consumer.
+    ///
+    /// Commits anywhere mark every observation stale, so values that did not change are
+    /// dropped here (the sidebar re-diffs thousands of folder rows for each one it gets).
+    func observe<Value: Sendable & Equatable>(
+        every minimumInterval: Duration = minimumObservationInterval,
         _ fetch: @escaping @Sendable (Database) throws -> Value
     ) -> AsyncThrowingStream<Value, Error> {
-        let observation = ValueObservation.tracking(fetch)
         let writer = self.writer
-        return AsyncThrowingStream { continuation in
-            let cancellable = observation.start(
-                in: writer,
-                scheduling: .async(onQueue: DispatchQueue(label: "org.refbin.observation", qos: .userInitiated)),
-                onError: { continuation.finish(throwing: $0) },
-                onChange: { continuation.yield($0) }
-            )
-            continuation.onTermination = { _ in cancellable.cancel() }
+        return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let (changes, signal) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+            let task = Task.detached(priority: .userInitiated) {
+                // Watch before the first read, so a commit in between is not missed.
+                let watch = DatabaseRegionObservation(tracking: DatabaseRegion.fullDatabase).start(
+                    in: writer,
+                    onError: { _ in signal.finish() },
+                    onChange: { _ in signal.yield() }
+                )
+                defer { watch.cancel() }
+                let clock = ContinuousClock()
+                var pause = minimumInterval
+                var lastFetch = clock.now
+                var previous: Value?
+                do {
+                    func emit() async throws {
+                        let start = clock.now
+                        let value = try await writer.read(fetch)
+                        lastFetch = clock.now
+                        pause = max(minimumInterval, (lastFetch - start) * 4)
+                        guard value != previous else { return }
+                        previous = value
+                        continuation.yield(value)
+                    }
+                    try await emit()
+                    for await _ in changes {
+                        let wait = lastFetch + pause - clock.now
+                        if wait > .zero { try await Task.sleep(for: wait) }
+                        try await emit()
+                    }
+                    continuation.finish()
+                } catch is CancellationError {
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                signal.finish()
+            }
         }
     }
 }
@@ -97,7 +144,7 @@ extension LibrarySession: AssetService {
     }
 
     public func observeSummary() -> AsyncThrowingStream<LibrarySummary, Error> {
-        observe { db in try AssetRepository.summary(db) }
+        observe(every: .seconds(1)) { db in try AssetRepository.summary(db) }
     }
 
     public func update(_ ids: [AssetID], with change: AssetChange) async throws {
@@ -212,7 +259,7 @@ extension LibrarySession: FolderService {
     }
 
     public func observeFolderTree() -> AsyncThrowingStream<[FolderNode], Error> {
-        observe { db in try AssetRepository.folderTree(db) }
+        observe(every: .seconds(1)) { db in try AssetRepository.folderTree(db) }
     }
 
     public func createFolder(named name: String, parent: FolderID?) async throws -> Folder {
