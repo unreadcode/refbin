@@ -4,6 +4,7 @@ import Foundation
 import GRDB
 import ImageIO
 import Testing
+import Vision
 import UniformTypeIdentifiers
 @testable import RefbinCore
 
@@ -141,8 +142,29 @@ private struct LCG {
 
 // MARK: - Vision
 
+/// Whether Vision can read text here. GitHub's macOS runners are virtual machines where text
+/// recognition comes back empty, so on CI the tests that need it are skipped after one try
+/// (which logs Vision's error). Elsewhere they always run, so a real regression still fails.
+enum TextRecognition {
+    static let isAvailable: Bool = {
+        guard ProcessInfo.processInfo.environment["CI"] != nil else { return true }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLanguages = VisionAnalyzer.ocrLanguages
+        do {
+            try VNImageRequestHandler(cgImage: textImage("Refbin Phase 3"), options: [:]).perform([request])
+        } catch {
+            print("Vision text recognition failed on this machine: \(error)")
+            return false
+        }
+        let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+        print("Vision text recognition probe read: \(text.isEmpty ? "nothing" : text)")
+        return text.localizedCaseInsensitiveContains("Refbin")
+    }()
+}
+
 @Suite struct VisionTests {
-    @Test func recognizesEnglishAndChineseText() {
+    @Test(.enabled(if: TextRecognition.isAvailable, "Vision cannot read text on this machine"))
+    func recognizesEnglishAndChineseText() {
         let english = VisionAnalyzer.recognizeText(in: textImage("Refbin Phase 3"))
         #expect(english.localizedCaseInsensitiveContains("Refbin"))
         let chinese = VisionAnalyzer.recognizeText(in: textImage("参考图库检索"))
@@ -399,7 +421,8 @@ private struct LCG {
             thumbnailDirectory: store.url.appendingPathComponent("thumbs"))
     }
 
-    @Test func backgroundPassAnalyzesNewFiles() async throws {
+    @Test(.enabled(if: TextRecognition.isAvailable, "Vision cannot read text on this machine"))
+    func backgroundPassAnalyzesNewFiles() async throws {
         try writeImage(textImage("Moodboard 2026"), to: root.url.appendingPathComponent("text.png"))
         let red = CGColor(srgbRed: 0.85, green: 0.1, blue: 0.1, alpha: 1)
         let white = CGColor(gray: 1, alpha: 1)
