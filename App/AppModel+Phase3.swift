@@ -9,13 +9,24 @@ extension AppModel {
 
     func findSimilar(to id: AssetID) {
         guard let asset = assets.first(where: { $0.id == id }) ?? selectedAssets.first(where: { $0.id == id }) else { return }
-        // Not analysed yet (the basic index of a big library): read this one image now
-        // rather than rank against a feature print it does not have.
-        if asset.analysisState != .ready, let session {
-            selectedAssetIDs = [id]
-            searchSimilar(toFileAt: session.fileURL(for: asset))
+        // No feature print (the basic index of a big library, or similar-image search turned
+        // off): read this one image now rather than rank against a vector it does not have.
+        if let session {
+            Task {
+                if (try? await session.hasFeaturePrint(id)) == true {
+                    showSimilar(to: asset)
+                } else {
+                    selectedAssetIDs = [id]
+                    searchSimilar(toFileAt: session.fileURL(for: asset))
+                }
+            }
             return
         }
+        showSimilar(to: asset)
+    }
+
+    private func showSimilar(to asset: Asset) {
+        guard let id = asset.id else { return }
         closeViewer()
         if sidebarSelection == .duplicates || sidebarSelection == .trash {
             sidebarSelection = .all
@@ -141,6 +152,24 @@ extension AppModel {
         let ids = Array(selectedAssetIDs)
         guard !ids.isEmpty else { return }
         runInSession { try await $0.reanalyze(ids) }
+    }
+
+    /// Some selected image has not been analysed yet (the basic index, or analysis still
+    /// running): the menus offer "Analyze Now" instead of "Analyze Again".
+    var selectionNeedsAnalysis: Bool {
+        selectedAssets.contains { $0.analysisState != .ready }
+    }
+
+    /// Analyses the selected images now, whatever the library's policy, even while paused.
+    func analyzeSelectionNow() {
+        let ids = Array(selectedAssetIDs)
+        guard !ids.isEmpty else { return }
+        runInSession { try await $0.analyzeNow(ids) }
+    }
+
+    /// Analyses the selection: what is missing, or everything again when nothing is.
+    func analyzeSelection() {
+        if selectionNeedsAnalysis { analyzeSelectionNow() } else { reanalyzeSelection() }
     }
 
     // MARK: Duplicates

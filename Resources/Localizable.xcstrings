@@ -805,6 +805,22 @@
         }
       }
     },
+    "Accurate": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精准"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精準"
+          }
+        }
+      }
+    },
     "Actions": {
       "localizations": {
         "zh-Hans": {
@@ -1063,6 +1079,38 @@
         }
       }
     },
+    "Always Analyze This Folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终分析此文件夹"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終分析此檔案夾"
+          }
+        }
+      }
+    },
+    "Analysis": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        }
+      }
+    },
     "Analyze": {
       "localizations": {
         "zh-Hans": {
@@ -1091,6 +1139,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新分析"
+          }
+        }
+      }
+    },
+    "Analyze All Images": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析全部图片"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析全部圖片"
+          }
+        }
+      }
+    },
+    "Analyze Now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即分析"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即分析"
           }
         }
       }
@@ -1141,6 +1221,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在分析 %lld 項（文字、顏色、相似度）…"
+          }
+        }
+      }
+    },
+    "Analyzing %lld items…": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Analyzing %lld item…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Analyzing %lld items…"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在分析 %lld 个项目…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在分析 %lld 個項目…"
           }
         }
       }
@@ -1305,6 +1419,38 @@
         }
       }
     },
+    "Background work paused": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台任务已暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景工作已暫停"
+          }
+        }
+      }
+    },
+    "Basic index only. Right-click a folder to analyze text, colors and similar images in it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前只有基础索引。右键点按文件夹，即可分析其中的文字、颜色和相似图片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前只有基本索引。在檔案夾上按右鍵，即可分析其中的文字、顏色和相似圖片。"
+          }
+        }
+      }
+    },
     "Basic index only. To search text, colors and similar images, right-click a folder and turn on analysis.": {
       "localizations": {
         "zh-Hans": {
@@ -1333,6 +1479,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "批次重新命名…"
+          }
+        }
+      }
+    },
+    "Big libraries and external drives start with a basic index: names, sizes and exact duplicates. Analyze only the folders you search in by right-clicking them in the sidebar.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大型资源库和外接磁盘先只建基础索引：文件名、尺寸和完全相同的重复项。可在侧边栏右键点按文件夹，只分析你需要搜索的文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大型資源庫和外接磁碟先只建立基本索引：檔名、尺寸和完全相同的重複項目。可在側邊欄的檔案夾上按右鍵，只分析你需要搜尋的檔案夾。"
           }
         }
       }
@@ -2585,6 +2747,22 @@
         }
       }
     },
+    "Dominant colors": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主色调"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主色調"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "zh-Hans": {
@@ -3163,6 +3341,22 @@
         }
       }
     },
+    "Fast": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速"
+          }
+        }
+      }
+    },
     "File Name": {
       "localizations": {
         "zh-Hans": {
@@ -3207,6 +3401,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "篩選"
+          }
+        }
+      }
+    },
+    "Filter Folders": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选文件夹"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "篩選檔案夾"
           }
         }
       }
@@ -4973,6 +5183,22 @@
         }
       }
     },
+    "No Matching Folders": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的文件夹"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有符合的檔案夾"
+          }
+        }
+      }
+    },
     "No Notes": {
       "localizations": {
         "zh-Hans": {
@@ -5521,6 +5747,22 @@
         }
       }
     },
+    "Only the folders you turned on are analyzed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只分析你开启的文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只分析你開啟的檔案夾。"
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "zh-Hans": {
@@ -5597,6 +5839,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先在 Refbin 中打開一個資源庫。"
+          }
+        }
+      }
+    },
+    "Open a library to choose what it analyzes.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开资源库后可选择要分析的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開資源庫後可選擇要分析的內容。"
           }
         }
       }
@@ -5837,6 +6095,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "路徑"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
+          }
+        }
+      }
+    },
+    "Pause indexing and analysis": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停索引和分析"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停索引和分析"
+          }
+        }
+      }
+    },
+    "Paused · %lld items waiting": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Paused · %lld item waiting"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Paused · %lld items waiting"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停 · %lld 个项目等待处理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停 · %lld 個項目等待處理"
           }
         }
       }
@@ -6981,6 +7305,22 @@
         }
       }
     },
+    "Resume": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
+          }
+        }
+      }
+    },
     "Reveal in Finder": {
       "localizations": {
         "zh-Hans": {
@@ -7639,6 +7979,22 @@
         }
       }
     },
+    "Similar images and visual duplicates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以图搜图与视觉查重"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以圖搜圖與視覺查重"
+          }
+        }
+      }
+    },
     "Similar to “%@”": {
       "localizations": {
         "zh-Hans": {
@@ -8269,6 +8625,22 @@
         }
       }
     },
+    "Text in images": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图内文字识别"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖內文字辨識"
+          }
+        }
+      }
+    },
     "Text recognition, colors and similar-image search take time and about 3 KB per image. For big libraries and external drives, analyze only the folders you search in: right-click a folder in the sidebar.": {
       "localizations": {
         "zh-Hans": {
@@ -8653,6 +9025,22 @@
         }
       }
     },
+    "Turning a kind off stops it at once and keeps what was already found. Turned back on, it picks up the images that do not have it yet. Similar-image search stores about 3 KB per image.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭某项分析会立即停止，已有的结果保留；重新开启后只补齐还没分析过的图片。以图搜图每张图约占 3 KB。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉某項分析會立即停止，已有的結果保留；重新開啟後只補齊還沒分析過的圖片。以圖搜圖每張圖約佔 3 KB。"
+          }
+        }
+      }
+    },
     "Type Shortcut…": {
       "localizations": {
         "zh-Hans": {
@@ -8857,6 +9245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未加標籤"
+          }
+        }
+      }
+    },
+    "Until you resume or close the library. Analyze Now still runs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到你继续或关闭资源库为止。「立即分析」仍会运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直到你繼續或關閉資源庫為止。「立即分析」仍會執行。"
           }
         }
       }

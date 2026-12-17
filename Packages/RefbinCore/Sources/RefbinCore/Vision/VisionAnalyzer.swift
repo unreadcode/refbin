@@ -89,6 +89,11 @@ public enum VisionAnalyzer {
 
     /// Full analysis of a file. `nil` when the file cannot be decoded.
     public static func analyze(fileAt url: URL, format: SupportedFormat?) async -> ImageAnalysis? {
+        await analyze(fileAt: url, format: format, options: AnalysisOptions())
+    }
+
+    /// The kinds of analysis `options` turns on; the others are left empty.
+    public static func analyze(fileAt url: URL, format: SupportedFormat?, options: AnalysisOptions) async -> ImageAnalysis? {
         // Audio cover art and font specimens say nothing about the asset's look: skip them.
         if let format, !format.isAnalyzable {
             return ImageAnalysis(ocrText: "", featurePrint: nil, colors: [])
@@ -96,12 +101,12 @@ public enum VisionAnalyzer {
         if format?.strategy == .imageIO {
             return await offMain {
                 guard let image = ThumbnailService.imageIOThumbnail(at: url, maxPixels: analysisPixels) else { return nil }
-                return analyze(image: image)
+                return analyze(image: image, options: options)
             }
         }
         // Video poster frames, QuickLook renders and design-file previews.
         guard let image = try? await MediaRenderer.image(at: url, format: format, maxPixels: analysisPixels) else { return nil }
-        return await offMain { analyze(image: image) }
+        return await offMain { analyze(image: image, options: options) }
     }
 
     /// Feature print of a file outside the library (e.g. dropped onto the search field).
@@ -130,17 +135,19 @@ public enum VisionAnalyzer {
 
     // MARK: - Synchronous work (call off the main thread)
 
-    static func analyze(image: CGImage) -> ImageAnalysis {
+    static func analyze(image: CGImage, options: AnalysisOptions = AnalysisOptions()) -> ImageAnalysis {
         autoreleasepool {
-            let textRequest = makeTextRequest()
-            let printRequest = VNGenerateImageFeaturePrintRequest()
-            let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            // One handler, two requests: the image is prepared once.
-            try? handler.perform([textRequest, printRequest])
+            let textRequest = options.ocr == .off ? nil : makeTextRequest(level: options.ocr == .fast ? .fast : .accurate)
+            let printRequest = options.similarity ? VNGenerateImageFeaturePrintRequest() : nil
+            let requests: [VNRequest] = [textRequest, printRequest].compactMap { $0 }
+            if !requests.isEmpty {
+                // One handler for both requests: the image is prepared once.
+                try? VNImageRequestHandler(cgImage: image, options: [:]).perform(requests)
+            }
             return ImageAnalysis(
-                ocrText: text(from: textRequest),
-                featurePrint: vector(from: printRequest),
-                colors: DominantColorExtractor.extract(from: image)
+                ocrText: textRequest.map(text(from:)) ?? "",
+                featurePrint: printRequest.flatMap(vector(from:)),
+                colors: options.colors ? DominantColorExtractor.extract(from: image) : []
             )
         }
     }
@@ -161,9 +168,9 @@ public enum VisionAnalyzer {
         }
     }
 
-    private static func makeTextRequest() -> VNRecognizeTextRequest {
+    private static func makeTextRequest(level: VNRequestTextRecognitionLevel = .accurate) -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
+        request.recognitionLevel = level
         request.recognitionLanguages = ocrLanguages
         request.usesLanguageCorrection = true
         return request

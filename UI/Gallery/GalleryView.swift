@@ -15,7 +15,8 @@ struct GalleryActions {
     var export: () -> Void
     var importPayload: (DropPayload) -> Void
     var findSimilar: (AssetID) -> Void
-    var reanalyze: () -> Void
+    var analyze: () -> Void
+    var selectionNeedsAnalysis: () -> Bool
     var editTags: () -> Void
     var tagByOrientation: () -> Void
     var paletteBoard: () -> Void
@@ -37,7 +38,8 @@ struct GalleryActions {
         export = { model.activeSheet = .export }
         importPayload = model.importPayload
         findSimilar = { model.findSimilar(to: $0) }
-        reanalyze = model.reanalyzeSelection
+        analyze = model.analyzeSelection
+        selectionNeedsAnalysis = { model.selectionNeedsAnalysis }
         editTags = model.editSelectionTags
         tagByOrientation = model.tagSelectionByOrientation
         paletteBoard = model.openPaletteBoard
@@ -553,7 +555,9 @@ struct GalleryView: NSViewRepresentable {
                       let id = self.id(at: index) else { return }
                 actions.findSimilar(id)
             })
-            menu.addItem(ClosureMenuItem(title: String(localized: "Analyze Again"), action: actions.reanalyze))
+            menu.addItem(ClosureMenuItem(
+                title: actions.selectionNeedsAnalysis() ? String(localized: "Analyze Now") : String(localized: "Analyze Again"),
+                action: actions.analyze))
             menu.addItem(.separator())
             if !parent.isTrash {
                 menu.addItem(ClosureMenuItem(title: String(localized: "Edit Tags & Rating…"), action: actions.editTags))

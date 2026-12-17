@@ -160,6 +160,10 @@ public final class LibraryDatabase: Sendable {
             try AnalysisScope.createSchema(db)
         }
 
+        migrator.registerMigration("v6-analysis-parts") { db in
+            try AnalysisScope.addPartsAndQueue(db)
+        }
+
         return migrator
     }
 }

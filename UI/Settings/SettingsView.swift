@@ -9,6 +9,9 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag("general")
+            AnalysisSettingsView()
+                .tabItem { Label("Analysis", systemImage: "text.viewfinder") }
+                .tag("analysis")
             StorageSettingsView()
                 .tabItem { Label("Storage", systemImage: "internaldrive") }
                 .tag("storage")

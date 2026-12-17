@@ -72,4 +72,30 @@ extension AppModel {
         guard let session else { return }
         Task { await session.rescan() }
     }
+
+    // MARK: Analysis
+
+    /// Turns kinds of analysis on or off for the open library.
+    func setAnalysisOptions(_ options: AnalysisOptions) {
+        analysisSettings.options = options
+        runInSession { try await $0.setAnalysisOptions(options) }
+    }
+
+    /// Analyses a folder and its subfolders now, whatever the library's policy.
+    func analyzeFolderNow(_ id: FolderID) {
+        runInSession { try await $0.analyzeNow(folder: id) }
+    }
+
+    func setBackgroundWorkPaused(_ paused: Bool) {
+        guard let session else { return }
+        isBackgroundWorkPaused = paused
+        Task { await session.setBackgroundWorkPaused(paused) }
+    }
+
+    /// The folder being browsed is analysed first.
+    func updateAnalysisFocus() {
+        guard let session else { return }
+        let folder: FolderID? = if case .folder(let id) = sidebarSelection { id } else { nil }
+        Task { await session.setAnalysisFocus(folder: folder) }
+    }
 }

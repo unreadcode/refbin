@@ -5,6 +5,7 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @State private var isCreatingFolder = false
     @State private var newFolderName = ""
+    @State private var folderFilter = ""
 
     var body: some View {
         @Bindable var model = model
@@ -14,86 +15,27 @@ struct SidebarView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
 
-            List(selection: $model.sidebarSelection) {
-                if model.session != nil {
-                    Section {
-                        row("All Items", systemImage: "photo.on.rectangle", count: model.summary.totalCount)
-                            .tag(SidebarItem.all)
-                        row("Untagged", systemImage: "tag.slash", count: model.summary.untaggedCount)
-                            .tag(SidebarItem.untagged)
-                        Label("Duplicates", systemImage: "square.on.square")
-                            .tag(SidebarItem.duplicates)
-                        row("Trash", systemImage: "trash", count: model.summary.trashCount)
-                            .tag(SidebarItem.trash)
-                    }
+            if model.session != nil, !model.folders.isEmpty {
+                FolderFilterField(text: $folderFilter)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 4)
+            }
 
-                    Section {
-                        ForEach(model.smartFolders) { folder in
-                            if let id = folder.id {
-                                Label {
-                                    Text(verbatim: folder.name).lineLimit(1)
-                                } icon: {
-                                    Image(systemName: "gearshape.2")
-                                }
-                                .tag(SidebarItem.smartFolder(id))
-                                .contextMenu {
-                                    Button("Edit Smart Folder…") { model.editSmartFolder(id) }
-                                    Divider()
-                                    Button("Delete Smart Folder", role: .destructive) { model.deleteSmartFolder(id) }
-                                }
-                            }
-                        }
-                    } header: {
-                        HStack {
-                            Text("Smart Folders")
-                            Spacer()
-                            Button {
-                                model.newSmartFolder(fromCurrentFilter: false)
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .buttonStyle(.borderless)
-                            .help(Text("New Smart Folder"))
-                        }
-                    }
-
-                    Section {
-                        OutlineGroup(model.folders, children: \.children) { node in
-                            let coverage = model.analysisSettings.coverage(of: node.folder)
-                            // Filled: analysed, when the library only analyses chosen folders.
-                            row(verbatim: node.folder.name,
-                                systemImage: coverage == .folder || coverage == .enclosingFolder ? "folder.fill" : "folder",
-                                count: node.assetCount)
-                                .tag(SidebarItem.folder(node.id))
-                                .contextMenu { folderMenu(node, coverage: coverage) }
-                        }
-                    } header: {
-                        HStack {
-                            Text("Folders")
-                            Spacer()
-                            Button {
-                                newFolderName = ""
-                                isCreatingFolder = true
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .buttonStyle(.borderless)
-                            .help(Text("New Folder"))
-                        }
+            SidebarOutline(snapshot: snapshot, actions: actions)
+                .overlay(alignment: .bottom) {
+                    if !query.isEmpty, snapshot.folders.isEmpty {
+                        Text("No Matching Folders")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 24)
                     }
                 }
-            }
-            .listStyle(.sidebar)
 
-            if model.summary.pendingIndexCount > 0 {
-                progressFooter(Text("Indexing \(model.summary.pendingIndexCount) items…"))
-            } else if model.summary.pendingAnalysisCount > 0 {
-                progressFooter(Text("Analyzing \(model.summary.pendingAnalysisCount) items (text, colors, similarity)…"))
-            } else if model.session != nil, model.analysisSettings.policy == .selectedFolders,
-                      model.analysisSettings.folders.isEmpty {
-                basicIndexFooter
+            if model.session != nil {
+                footer
             }
         }
+        .onChange(of: model.currentDescriptor?.id) { folderFilter = "" }
         .alert(Text("New Folder"), isPresented: $isCreatingFolder) {
             TextField(text: $newFolderName) { Text("Name") }
             Button("Create") { model.createFolder(named: newFolderName) }
@@ -103,78 +45,171 @@ struct SidebarView: View {
         }
     }
 
-    @ViewBuilder
-    private func folderMenu(_ node: FolderNode, coverage: AnalysisSettings.Coverage) -> some View {
-        if coverage != .library {
-            Toggle(isOn: Binding(
-                get: { coverage != .none },
-                set: { model.setAnalysis($0, forFolder: node.id) }
-            )) {
-                Text("Analyze Text, Colors and Similarity")
-            }
-            .disabled(coverage == .enclosingFolder)
+    private var snapshot: SidebarSnapshot {
+        SidebarSnapshot(
+            hasLibrary: model.session != nil,
+            summary: model.summary,
+            smartFolders: model.smartFolders,
+            folders: query.isEmpty ? model.folders : Self.folders(model.folders, matching: query),
+            analysis: model.analysisSettings,
+            selection: model.sidebarSelection,
+            folderFilter: query)
+    }
+
+    private var query: String { folderFilter.trimmingCharacters(in: .whitespaces) }
+
+    /// The folders whose names contain `query`, with the folders above them; a match keeps
+    /// only its matching subfolders.
+    private static func folders(_ nodes: [FolderNode], matching query: String) -> [FolderNode] {
+        nodes.compactMap { node in
+            let children = folders(node.children ?? [], matching: query)
+            guard !children.isEmpty || node.folder.name.localizedCaseInsensitiveContains(query) else { return nil }
+            var copy = node
+            copy.children = children.isEmpty ? nil : children
+            return copy
         }
     }
 
-    /// The library keeps a basic index until a folder is turned on for analysis.
-    private var basicIndexFooter: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "info.circle")
+    private var actions: SidebarActions {
+        SidebarActions(
+            select: { model.sidebarSelection = $0 },
+            newFolder: {
+                newFolderName = ""
+                isCreatingFolder = true
+            },
+            newSmartFolder: { model.newSmartFolder(fromCurrentFilter: false) },
+            editSmartFolder: { model.editSmartFolder($0) },
+            deleteSmartFolder: { model.deleteSmartFolder($0) },
+            setAnalysis: { model.setAnalysis($0, forFolder: $1) },
+            analyzeNow: { model.analyzeFolderNow($0) })
+    }
+
+    /// Progress with a pause button; what is waiting while paused; or, under the basic
+    /// index, the offer to analyse the whole library.
+    @ViewBuilder
+    private var footer: some View {
+        let summary = model.summary
+        let waiting = summary.pendingIndexCount + summary.pendingAnalysisCount
+        if model.isBackgroundWorkPaused {
+            footerBar {
+                Image(systemName: "pause.circle")
+                    .foregroundStyle(.secondary)
+                Text(waiting > 0 ? "Paused · \(waiting) items waiting" : "Background work paused")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 4)
+                footerButton("play.fill", help: Text("Resume")) { model.setBackgroundWorkPaused(false) }
+            }
+        } else if summary.pendingIndexCount > 0 || summary.pendingAnalysisCount > 0 {
+            footerBar {
+                ProgressView().controlSize(.small)
+                Group {
+                    if summary.pendingIndexCount > 0 {
+                        Text("Indexing \(summary.pendingIndexCount) items…")
+                    } else {
+                        Text("Analyzing \(summary.pendingAnalysisCount) items…")
+                    }
+                }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("Basic index only. To search text, colors and similar images, right-click a folder and turn on analysis.")
+                .lineLimit(2)
+                Spacer(minLength: 4)
+                footerButton("pause.fill", help: Text("Pause")) { model.setBackgroundWorkPaused(true) }
+            }
+        } else if model.analysisSettings.policy == .selectedFolders {
+            basicIndexFooter
+        }
+    }
+
+    private func footerBar<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 6) { content() }
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
+            .frame(minHeight: 32)
+    }
+
+    private func footerButton(_ symbol: String, help: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
+    /// A big library or external drive keeps a basic index until the user decides: folder by
+    /// folder from the sidebar, or the whole library here.
+    private var basicIndexFooter: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Group {
+                    if model.analysisSettings.folders.isEmpty {
+                        Text("Basic index only. Right-click a folder to analyze text, colors and similar images in it.")
+                    } else {
+                        Text("Only the folders you turned on are analyzed.")
+                    }
+                }
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
+            Button("Analyze All Images") { model.setAnalysisPolicy(.everything) }
+                .controlSize(.small)
+                .padding(.leading, 18)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
     }
+}
 
-    private func progressFooter(_ text: Text) -> some View {
-        HStack(spacing: 6) {
-            ProgressView().controlSize(.small)
-            text
-                .font(.caption)
+/// Search field that filters the folder tree by name. Escape clears it.
+private struct FolderFilterField: View {
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
-
-    private func row(_ title: LocalizedStringKey, systemImage: String, count: Int) -> some View {
-        Label {
-            HStack {
-                Text(title)
-                Spacer()
-                countBadge(count)
+                .accessibilityHidden(true)
+            TextField(text: $text) { Text("Filter Folders") }
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+                .focused($isFocused)
+                .onExitCommand { text = "" }
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help(Text("Clear"))
+                .accessibilityLabel(Text("Clear"))
             }
-        } icon: {
-            Image(systemName: systemImage)
         }
-    }
-
-    private func row(verbatim title: String, systemImage: String, count: Int) -> some View {
-        Label {
-            HStack {
-                Text(verbatim: title).lineLimit(1)
-                Spacer()
-                countBadge(count)
-            }
-        } icon: {
-            Image(systemName: systemImage)
+        .padding(.horizontal, 7)
+        .frame(height: 24)
+        .background {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(isFocused ? 0.15 : 0.07), lineWidth: 0.5)
+                }
         }
-    }
-
-    private func countBadge(_ count: Int) -> some View {
-        Text(count, format: .number)
-            .font(.caption)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
     }
 }
 
@@ -205,6 +240,8 @@ private struct LibrarySwitcher: View {
             Divider()
             Button("Migrate from Eagle…", action: model.chooseEagleLibrary)
             if let current = model.currentDescriptor {
+                Divider()
+                AnalysisMenu()
                 Divider()
                 Button("Remove “\(current.name)” from List") {
                     Task { await model.removeFromList(current) }

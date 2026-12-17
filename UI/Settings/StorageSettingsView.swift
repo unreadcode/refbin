@@ -1,7 +1,7 @@
 import RefbinCore
 import SwiftUI
 
-/// Disk space used by the current library: what gets analysed and the thumbnail cache.
+/// Disk space used by the current library's thumbnail cache.
 struct StorageSettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(AppModel.thumbnailCacheLimitKey) private var limitMB = AppModel.defaultThumbnailCacheLimitMB
@@ -10,25 +10,6 @@ struct StorageSettingsView: View {
     var body: some View {
         Form {
             if let library = model.currentDescriptor {
-                Section {
-                    Picker(selection: Binding(
-                        get: { model.analysisSettings.policy },
-                        set: { model.setAnalysisPolicy($0) }
-                    )) {
-                        ForEach(AnalysisPolicy.allCases, id: \.self) { policy in
-                            Text(verbatim: policy.localizedName).tag(policy)
-                        }
-                    } label: {
-                        Text("Analyze")
-                    }
-                } header: {
-                    Text(verbatim: library.name)
-                } footer: {
-                    Text("Text recognition, colors and similar-image search take time and about 3 KB per image. For big libraries and external drives, analyze only the folders you search in: right-click a folder in the sidebar.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
                 Section {
                     LabeledContent {
                         if let usage = model.thumbnailCacheUsage {
@@ -63,6 +44,8 @@ struct StorageSettingsView: View {
                         }
                         .disabled(isClearing || model.thumbnailCacheUsage == 0)
                     }
+                } header: {
+                    Text(verbatim: library.name)
                 } footer: {
                     Text("Thumbnails are made again when they are shown. When the cache is full, the ones not shown for the longest time are removed first.")
                         .font(.caption)

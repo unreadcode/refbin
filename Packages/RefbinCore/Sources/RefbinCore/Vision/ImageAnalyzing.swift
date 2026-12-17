@@ -11,6 +11,19 @@ public protocol ImageAnalyzing: Sendable {
     func removeBackground(fileAt url: URL) async -> CutoutOutcome
     /// QR codes and barcodes in the image (on demand); `nil` when unreadable or unavailable.
     func detectCodes(fileAt url: URL) async -> [DetectedCode]?
+    /// Only the kinds `options` turns on; the result's other fields are left empty.
+    func analyze(fileAt url: URL, format: SupportedFormat?, options: AnalysisOptions) async -> ImageAnalysis?
+    /// Lets a helper process go idle now (background work was paused).
+    func relinquish()
+}
+
+extension ImageAnalyzing {
+    /// Analysers that always do everything (tests); the indexer stores only the kinds asked for.
+    public func analyze(fileAt url: URL, format: SupportedFormat?, options: AnalysisOptions) async -> ImageAnalysis? {
+        await analyze(fileAt: url, format: format)
+    }
+
+    public func relinquish() {}
 }
 
 public struct InProcessImageAnalyzer: ImageAnalyzing {
@@ -18,6 +31,10 @@ public struct InProcessImageAnalyzer: ImageAnalyzing {
 
     public func analyze(fileAt url: URL, format: SupportedFormat?) async -> ImageAnalysis? {
         await VisionAnalyzer.analyze(fileAt: url, format: format)
+    }
+
+    public func analyze(fileAt url: URL, format: SupportedFormat?, options: AnalysisOptions) async -> ImageAnalysis? {
+        await VisionAnalyzer.analyze(fileAt: url, format: format, options: options)
     }
 
     public func featurePrint(fileAt url: URL) async -> FeatureVector? {
@@ -40,7 +57,8 @@ public struct InProcessImageAnalyzer: ImageAnalyzing {
 /// Messages understood by the `RefbinAnalyzer` XPC service. Replies are JSON-encoded
 /// `ImageAnalysis` / `FeatureVector` values, or `nil` when the file could not be read.
 @objc public protocol RefbinAnalyzerXPC {
-    func analyze(path: String, quickLook: Bool, reply: @escaping @Sendable (Data?) -> Void)
+    /// `options` is `AnalysisOptions.wireValue`.
+    func analyze(path: String, quickLook: Bool, options: Int, reply: @escaping @Sendable (Data?) -> Void)
     func featurePrint(path: String, reply: @escaping @Sendable (Data?) -> Void)
     func featurePrint(imageData: Data, reply: @escaping @Sendable (Data?) -> Void)
     /// Replies with PNG bytes and a status: 0 cut out, 1 no subject, 2 unreadable.
@@ -82,15 +100,30 @@ public final class XPCImageAnalyzer: ImageAnalyzing, @unchecked Sendable {
     }
 
     public func analyze(fileAt url: URL, format: SupportedFormat?) async -> ImageAnalysis? {
+        await analyze(fileAt: url, format: format, options: AnalysisOptions())
+    }
+
+    public func analyze(fileAt url: URL, format: SupportedFormat?, options: AnalysisOptions) async -> ImageAnalysis? {
         let quickLook = format?.strategy == .quickLook
+        let wire = options.wireValue
         let result: Outcome<ImageAnalysis> = await call { proxy, reply in
-            proxy.analyze(path: url.path, quickLook: quickLook, reply: reply)
+            proxy.analyze(path: url.path, quickLook: quickLook, options: wire, reply: reply)
         }
         switch result {
         case let .value(analysis): return analysis
         case .unreadable: return nil
-        case .unreachable: return await fallback.analyze(fileAt: url, format: format)
+        case .unreachable: return await fallback.analyze(fileAt: url, format: format, options: options)
         }
+    }
+
+    /// Drops the connection so the helper's idle timer can end it. Called only once no
+    /// request is in flight: an invalidated connection answers pending calls with an error.
+    public func relinquish() {
+        lock.lock()
+        let connection = self.connection
+        self.connection = nil
+        lock.unlock()
+        connection?.invalidate()
     }
 
     public func featurePrint(fileAt url: URL) async -> FeatureVector? {

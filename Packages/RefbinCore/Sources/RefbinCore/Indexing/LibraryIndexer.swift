@@ -31,6 +31,10 @@ actor LibraryIndexer {
     private var drainWaiters: [CheckedContinuation<Void, Never>] = []
     private var metadataTask: Task<Void, Never>?
     private var analysisTask: Task<Void, Never>?
+    /// Bumped whenever the running analysis pass is replaced, so the old one's finish is ignored.
+    private var analysisGeneration = 0
+    private var isPaused = false
+    private var focusFolder: FolderID?
     /// Polls for the library folder while its volume is unmounted (FSEvents does not say
     /// when an unplugged drive comes back).
     private var rootWaitTask: Task<Void, Never>?
@@ -184,7 +188,7 @@ actor LibraryIndexer {
     // MARK: - Metadata pass
 
     private func startMetadataPassIfNeeded() {
-        guard metadataTask == nil else { return }
+        guard metadataTask == nil, !isPaused else { return }
         // While the drive is away the pass would only fail; the rescan on its return restarts it.
         guard Self.isReachable(rootURL) else { return waitForRoot() }
         metadataTask = Task(priority: .utility) { [rootURL, writer, thumbnails] in
@@ -216,20 +220,66 @@ actor LibraryIndexer {
         startAnalysisPassIfNeeded()
     }
 
-    private func startAnalysisPassIfNeeded() {
-        guard analysisTask == nil, metadataTask == nil else { return }
-        guard Self.isReachable(rootURL) else { return waitForRoot() }
-        analysisTask = Task(priority: .background) { [rootURL, writer, analyzer] in
-            await Self.runAnalysisPass(rootURL: rootURL, writer: writer, analyzer: analyzer)
-            self.analysisPassFinished()
+    /// Stops the running pass (its in-flight images finish) and starts over with the
+    /// library's current options and focus.
+    func restartAnalysis() {
+        analysisTask?.cancel()
+        analysisTask = nil
+        analysisGeneration += 1
+        startAnalysisPassIfNeeded()
+    }
+
+    /// Pauses or resumes background work. Paused, nothing new is indexed or analysed except
+    /// images queued by "Analyze Now"; the scanner still follows files coming and going.
+    func setPaused(_ paused: Bool) {
+        guard paused != isPaused else { return }
+        isPaused = paused
+        if paused {
+            let running = [metadataTask, analysisTask].compactMap { $0 }
+            for task in running { task.cancel() }
+            metadataTask = nil
+            analysisTask = nil
+            analysisGeneration += 1
+            // Let the analyser helper exit once the images in flight are done.
+            Task { [analyzer] in
+                for task in running { await task.value }
+                analyzer.relinquish()
+            }
+            requestAnalysis()  // "Analyze Now" items still run.
+        } else {
+            startMetadataPassIfNeeded()
         }
     }
 
-    private func analysisPassFinished() {
+    /// The folder being browsed; its images (and its subfolders') are analysed first.
+    func setFocus(_ folder: FolderID?) {
+        guard folder != focusFolder else { return }
+        focusFolder = folder
+        if analysisTask != nil { restartAnalysis() }
+    }
+
+    private func startAnalysisPassIfNeeded() {
+        guard analysisTask == nil, metadataTask == nil else { return }
+        guard Self.isReachable(rootURL) else { return waitForRoot() }
+        let generation = analysisGeneration
+        let pass = AnalysisPass(onlyQueued: isPaused, focus: focusFolder)
+        analysisTask = Task(priority: .background) { [rootURL, writer, analyzer] in
+            let progressed = await Self.runAnalysisPass(pass, rootURL: rootURL, writer: writer, analyzer: analyzer)
+            self.analysisPassFinished(generation: generation, progressed: progressed)
+        }
+    }
+
+    private func analysisPassFinished(generation: Int, progressed: Bool) {
+        // Replaced by a restart or a pause meanwhile.
+        guard generation == analysisGeneration else { return }
         analysisTask = nil
         guard Self.isReachable(rootURL) else { return waitForRoot() }
+        // A pass that got nowhere (every image it tried failed to save) is not retried at
+        // once, or it would spin; the next change to the library starts it again.
+        guard progressed else { return }
+        let onlyQueued = isPaused
         Task { [writer] in
-            let remaining = (try? await writer.read { db in try Self.pendingAnalysisCount(db) }) ?? 0
+            let remaining = (try? await writer.read { db in try Self.pendingAnalysisCount(db, onlyQueued: onlyQueued) }) ?? 0
             if remaining > 0 {
                 self.startAnalysisPassIfNeeded()
             } else {
@@ -240,92 +290,153 @@ actor LibraryIndexer {
         }
     }
 
-    /// Analysable images not analysed yet, limited to the turned-on folders when the
-    /// library only analyses those.
-    private static let pendingAnalysisFilter = """
-        metadataState = 1 AND analysisState = 0 AND deletedAt IS NULL AND sha256 IS NOT NULL
-        AND \(AnalysisScope.eligibleSQL)
-        """
-
-    static func pendingAnalysisCount(_ db: Database) throws -> Int {
-        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM asset WHERE \(pendingAnalysisFilter)") ?? 0
+    struct AnalysisPass: Sendable {
+        /// Paused: only images queued by "Analyze Now".
+        var onlyQueued: Bool
+        var focus: FolderID?
     }
 
-    private static func runAnalysisPass(rootURL: URL, writer: any DatabaseWriter, analyzer: any ImageAnalyzing) async {
-        var lastSeenID: AssetID = 0
+    static func pendingAnalysisCount(_ db: Database, onlyQueued: Bool = false) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM asset WHERE \(pendingFilter(onlyQueued: onlyQueued))") ?? 0
+    }
+
+    private static func pendingFilter(onlyQueued: Bool) -> String {
+        onlyQueued
+            ? "\(AnalysisScope.missingPartsSQL) AND asset.id IN (SELECT assetID FROM analysisQueue)"
+            : AnalysisScope.pendingSQL
+    }
+
+    /// Analyses batches until nothing is pending. Each batch is fetched afresh, so images
+    /// queued by "Analyze Now" come first, then the folder being browsed, then the rest in
+    /// library order. Returns whether any image was saved.
+    private static func runAnalysisPass(_ pass: AnalysisPass, rootURL: URL, writer: any DatabaseWriter,
+                                        analyzer: any ImageAnalyzing) async -> Bool {
+        var progressed = false
+        // Images whose results could not be saved, so the next batch does not fetch them again.
+        var stuck: Set<AssetID> = []
         while !Task.isCancelled {
-            let batch: [Asset]
+            let batch: [(asset: Asset, done: AnalysisParts)]
+            let options: AnalysisOptions
             do {
-                batch = try await writer.read { [lastSeenID] db in
-                    try Asset.fetchAll(db, sql: """
-                        SELECT * FROM asset WHERE \(pendingAnalysisFilter) AND id > ?
-                        ORDER BY id LIMIT \(analysisBatchSize)
-                        """, arguments: [lastSeenID])
+                (batch, options) = try await writer.read { [stuck] db in
+                    var sql = "SELECT asset.* FROM asset WHERE \(pendingFilter(onlyQueued: pass.onlyQueued))"
+                    var arguments: StatementArguments = []
+                    if !stuck.isEmpty {
+                        sql += " AND asset.id NOT IN (\(stuck.map(String.init).joined(separator: ",")))"
+                    }
+                    sql += " ORDER BY asset.id IN (SELECT assetID FROM analysisQueue) DESC"
+                    if let focus = pass.focus {
+                        sql += """
+                            , asset.folderID IN (
+                                WITH RECURSIVE sub(id) AS (
+                                    SELECT ? UNION SELECT folder.id FROM folder JOIN sub ON folder.parentID = sub.id
+                                )
+                                SELECT id FROM sub) DESC
+                            """
+                        arguments += [focus]
+                    }
+                    sql += ", asset.id LIMIT \(analysisBatchSize)"
+                    let rows = try Row.fetchAll(db, sql: sql, arguments: arguments)
+                    let assets = try rows.map { row in
+                        (try Asset(row: row), AnalysisParts(rawValue: row["analyzedParts"] ?? 0))
+                    }
+                    return (assets, try AnalysisScope.options(db))
                 }
             } catch {
-                return
+                return progressed
             }
-            guard let last = batch.last?.id else { return }
-            lastSeenID = last
+            guard !batch.isEmpty else { return progressed }
 
-            await withTaskGroup(of: Void.self) { group in
+            let saved = await withTaskGroup(of: (AssetID?, Bool).self) { group -> [(AssetID?, Bool)] in
+                var results: [(AssetID?, Bool)] = []
                 var iterator = batch.makeIterator()
-                for _ in 0..<visionConcurrency {
-                    guard let asset = iterator.next() else { break }
-                    group.addTask { await analyzeAndStore(asset, rootURL: rootURL, writer: writer, analyzer: analyzer) }
-                }
-                while await group.next() != nil {
-                    if Task.isCancelled { group.cancelAll(); break }
-                    if let asset = iterator.next() {
-                        group.addTask { await analyzeAndStore(asset, rootURL: rootURL, writer: writer, analyzer: analyzer) }
+                func add(_ item: (asset: Asset, done: AnalysisParts)) {
+                    // Only the kinds this image is missing.
+                    let missing = options.limited(to: options.parts.subtracting(item.done))
+                    group.addTask {
+                        (item.asset.id, await analyzeAndStore(item.asset, options: missing, rootURL: rootURL,
+                                                              writer: writer, analyzer: analyzer))
                     }
                 }
+                for _ in 0..<visionConcurrency {
+                    guard let asset = iterator.next() else { break }
+                    add(asset)
+                }
+                while let result = await group.next() {
+                    results.append(result)
+                    if Task.isCancelled { continue }
+                    if let asset = iterator.next() { add(asset) }
+                }
+                return results
             }
+            for (id, ok) in saved {
+                if ok { progressed = true } else if let id { stuck.insert(id) }
+            }
+            // The drive went away: stop here; the pass restarts when it is back.
+            if !isReachable(rootURL) { return progressed }
         }
+        return progressed
     }
 
-    /// Analyses one asset and writes the results, unless the file changed meanwhile.
-    private static func analyzeAndStore(_ asset: Asset, rootURL: URL, writer: any DatabaseWriter, analyzer: any ImageAnalyzing) async {
-        guard let id = asset.id, let hash = asset.sha256, !Task.isCancelled else { return }
+    /// Analyses one asset and writes the kinds asked for, unless the file changed meanwhile.
+    /// Returns whether the result was saved.
+    private static func analyzeAndStore(_ asset: Asset, options: AnalysisOptions, rootURL: URL,
+                                        writer: any DatabaseWriter, analyzer: any ImageAnalyzing) async -> Bool {
+        guard let id = asset.id, let hash = asset.sha256, !Task.isCancelled else { return false }
         let url = rootURL.appendingPathComponent(asset.relativePath)
-        let analysis = await analyzer.analyze(fileAt: url, format: asset.format)
+        let analysis = await analyzer.analyze(fileAt: url, format: asset.format, options: options)
         // Unreadable because the drive is gone, not because the file is bad: try again later.
-        if analysis == nil, !isReachable(rootURL) { return }
-        try? await writer.write { db in
-            // The hash check makes a stale result (file edited during analysis) a no-op.
-            guard try String.fetchOne(db, sql: "SELECT sha256 FROM asset WHERE id = ?", arguments: [id]) == hash else { return }
-            try store(analysis, for: id, db)
+        if analysis == nil, !isReachable(rootURL) { return false }
+        do {
+            try await writer.write { db in
+                // The hash check makes a stale result (file edited during analysis) a no-op.
+                guard try String.fetchOne(db, sql: "SELECT sha256 FROM asset WHERE id = ?", arguments: [id]) == hash else { return }
+                try store(analysis, parts: options.parts, for: id, db)
+            }
+            return true
+        } catch {
+            return false
         }
     }
 
-    static func store(_ analysis: ImageAnalysis?, for id: AssetID, _ db: Database) throws {
-        try db.execute(sql: "DELETE FROM assetColor WHERE assetID = ?", arguments: [id])
-        try db.execute(sql: "DELETE FROM assetFeaturePrint WHERE assetID = ?", arguments: [id])
+    /// Writes the kinds in `parts` and marks them done. Kinds not asked for keep what an
+    /// earlier analysis found.
+    static func store(_ analysis: ImageAnalysis?, parts: AnalysisParts = .all, for id: AssetID, _ db: Database) throws {
+        try db.execute(sql: "DELETE FROM analysisQueue WHERE assetID = ?", arguments: [id])
         guard let analysis else {
-            try db.execute(sql: "DELETE FROM assetOCR WHERE assetID = ?", arguments: [id])
-            try db.execute(sql: "UPDATE asset SET analysisState = ? WHERE id = ?", arguments: [AnalysisState.failed.rawValue, id])
+            try db.execute(sql: "UPDATE asset SET analysisState = ?, analyzedParts = analyzedParts | ? WHERE id = ?",
+                           arguments: [AnalysisState.failed.rawValue, parts.rawValue, id])
             return
         }
-        let text = analysis.ocrText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty {
-            try db.execute(sql: "DELETE FROM assetOCR WHERE assetID = ?", arguments: [id])
-        } else {
-            try db.execute(sql: """
-                INSERT INTO assetOCR(assetID, text, recognizedAt) VALUES (?, ?, ?)
-                ON CONFLICT(assetID) DO UPDATE SET text = excluded.text, recognizedAt = excluded.recognizedAt
-                """, arguments: [id, text, Date()])
+        if parts.contains(.text) {
+            let text = analysis.ocrText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                try db.execute(sql: "DELETE FROM assetOCR WHERE assetID = ?", arguments: [id])
+            } else {
+                try db.execute(sql: """
+                    INSERT INTO assetOCR(assetID, text, recognizedAt) VALUES (?, ?, ?)
+                    ON CONFLICT(assetID) DO UPDATE SET text = excluded.text, recognizedAt = excluded.recognizedAt
+                    """, arguments: [id, text, Date()])
+            }
         }
-        for (rank, dominant) in analysis.colors.enumerated() {
-            let c = dominant.color
-            try db.execute(sql: """
-                INSERT INTO assetColor(assetID, rank, l, a, b, ratio, bucket) VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, arguments: [id, rank, c.l, c.a, c.b, dominant.ratio, ColorBucket.id(for: c)])
+        if parts.contains(.colors) {
+            try db.execute(sql: "DELETE FROM assetColor WHERE assetID = ?", arguments: [id])
+            for (rank, dominant) in analysis.colors.enumerated() {
+                let c = dominant.color
+                try db.execute(sql: """
+                    INSERT INTO assetColor(assetID, rank, l, a, b, ratio, bucket) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [id, rank, c.l, c.a, c.b, dominant.ratio, ColorBucket.id(for: c)])
+            }
         }
-        if let print = analysis.featurePrint {
-            try db.execute(sql: "INSERT INTO assetFeaturePrint(assetID, revision, data) VALUES (?, ?, ?)",
-                           arguments: [id, print.revision, print.data])
+        if parts.contains(.similarity) {
+            try db.execute(sql: "DELETE FROM assetFeaturePrint WHERE assetID = ?", arguments: [id])
+            if let print = analysis.featurePrint {
+                try db.execute(sql: "INSERT INTO assetFeaturePrint(assetID, revision, data) VALUES (?, ?, ?)",
+                               arguments: [id, print.revision, print.data])
+            }
         }
-        try db.execute(sql: "UPDATE asset SET analysisState = ? WHERE id = ?", arguments: [AnalysisState.ready.rawValue, id])
+        try db.execute(sql: "UPDATE asset SET analysisState = ?, analyzedParts = analyzedParts | ? WHERE id = ?",
+                       arguments: [AnalysisState.ready.rawValue, parts.rawValue, id])
     }
 
     private static func runMetadataPass(rootURL: URL, writer: any DatabaseWriter, thumbnails: ThumbnailService) async {

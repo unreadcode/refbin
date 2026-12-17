@@ -95,9 +95,20 @@ extension LibrarySession: AnalysisService {
         return AssetAnalysisInfo(state: state, ocrText: text, colors: colors, hasFeaturePrint: hasPrint)
     }
 
+    /// Whether the image has a feature print to rank similar images against.
+    public func hasFeaturePrint(_ id: AssetID) async throws -> Bool {
+        try await writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM assetFeaturePrint WHERE assetID = ?)", arguments: [id]) ?? false
+        }
+    }
+
+    /// Analyses these images again, now and whatever the library's policy.
     public func reanalyze(_ ids: [AssetID]) async throws {
-        _ = try await writer.write { db in
-            try Asset.filter(ids: ids).updateAll(db, Asset.Columns.analysisState.set(to: AnalysisState.pending.rawValue))
+        try await writer.write { db in
+            for id in ids {
+                try db.execute(sql: "UPDATE asset SET analysisState = 0, analyzedParts = 0 WHERE id = ?", arguments: [id])
+                try db.execute(sql: "INSERT OR IGNORE INTO analysisQueue(assetID) VALUES (?)", arguments: [id])
+            }
         }
         await indexer.requestAnalysis()
     }

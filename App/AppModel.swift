@@ -39,6 +39,9 @@ final class AppModel {
     var analysisSettings = AnalysisSettings()
     /// Bytes in the current library's thumbnail cache; `nil` until measured.
     var thumbnailCacheUsage: Int64?
+    /// Background indexing and analysis paused from the sidebar (until resumed or the
+    /// library is closed).
+    var isBackgroundWorkPaused = false
 
     var sidebarSelection: SidebarItem? = .all {
         didSet {
@@ -46,6 +49,7 @@ final class AppModel {
             selectedAssetIDs = []
             similarityTarget = nil
             restartAssetObservation()
+            updateAnalysisFocus()
         }
     }
 
@@ -222,6 +226,7 @@ final class AppModel {
         tagCatalog = TagCatalog()
         analysisSettings = AnalysisSettings()
         thumbnailCacheUsage = nil
+        isBackgroundWorkPaused = false
         resetHistory()
         quickFilter = QuickFilter()
         similarityTarget = nil

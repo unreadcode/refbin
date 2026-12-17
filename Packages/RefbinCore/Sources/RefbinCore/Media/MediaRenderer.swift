@@ -19,7 +19,7 @@ public enum MediaRenderer {
                 if let image = ThumbnailService.imageIOThumbnail(at: url, maxPixels: maxPixels) { return image }
                 return try await ThumbnailService.quickLookThumbnail(at: url, maxPixels: maxPixels)
             }
-            guard isHuge(url) else { return try await render() }
+            guard let format, decodesWhole(format), isHuge(url) else { return try await render() }
             return try await hugeDecodes.run(render)
         case .quickLook:
             return try await ThumbnailService.quickLookThumbnail(at: url, maxPixels: maxPixels)
@@ -42,10 +42,18 @@ public enum MediaRenderer {
 
     // MARK: - Huge images
 
-    /// Images above this many pixels decode one at a time. JPEG, HEIC and PNG decode to a
-    /// thumbnail in ~30 MB whatever their size, but ImageIO reads an uncompressed TIFF or a
-    /// PSD whole: 430 MB for 108 megapixels, so a handful at once ran to gigabytes.
+    /// Images above this many pixels decode one at a time when their format is read whole.
+    /// For a 108-megapixel image, ImageIO makes a thumbnail of a JPEG, PNG, HEIC or AVIF in
+    /// 20-33 MB, but takes 417 MB for a GIF, 432 MB for a TIFF and 829 MB for a BMP, so a
+    /// handful at once ran to gigabytes. Serialising every big image instead made screens
+    /// of large photos fill in one thumbnail at a time.
     static let hugePixelCount = 40_000_000
+    private static let wholeDecodeExtensions: Set<String> =
+        ["tif", "tiff", "bmp", "gif", "webp", "psd", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"]
+
+    static func decodesWhole(_ format: SupportedFormat) -> Bool {
+        wholeDecodeExtensions.contains(format.fileExtension)
+    }
     private static let hugeDecodes = AsyncLimiter(limit: 1)
 
     /// Reads only the header.

@@ -125,8 +125,10 @@ struct AppCommands: Commands {
                 model.clearSimilarity()
             }
             .disabled(!model.quickFilter.isActive && model.similarityTarget == nil)
-            Button("Analyze Again") { model.reanalyzeSelection() }
-                .disabled(model.selectedAssetIDs.isEmpty)
+            Button(model.selectionNeedsAnalysis ? LocalizedStringKey("Analyze Now") : LocalizedStringKey("Analyze Again")) {
+                model.analyzeSelection()
+            }
+            .disabled(model.selectedAssetIDs.isEmpty)
             Divider()
             Button("Edit Tags & Rating…") { model.editSelectionTags() }
                 .keyboardShortcut("t", modifiers: [.command, .shift])

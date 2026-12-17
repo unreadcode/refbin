@@ -26,11 +26,12 @@ final class AnalyzerService: NSObject, RefbinAnalyzerXPC, NSXPCListenerDelegate,
 
     // MARK: RefbinAnalyzerXPC
 
-    func analyze(path: String, quickLook: Bool, reply: @escaping @Sendable (Data?) -> Void) {
+    func analyze(path: String, quickLook: Bool, options: Int, reply: @escaping @Sendable (Data?) -> Void) {
         let url = URL(fileURLWithPath: path)
         let format = SupportedFormat.forExtension(url.pathExtension.lowercased())
             ?? (quickLook ? SupportedFormat.forExtension("pdf") : nil)
-        track(reply) { [analyzer] in await analyzer.analyze(fileAt: url, format: format) }
+        let options = AnalysisOptions(wireValue: options)
+        track(reply) { [analyzer] in await analyzer.analyze(fileAt: url, format: format, options: options) }
     }
 
     func featurePrint(path: String, reply: @escaping @Sendable (Data?) -> Void) {
