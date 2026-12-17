@@ -42,7 +42,8 @@ import Testing
         store = try TemporaryDirectory()
         session = LibrarySession(
             descriptor: try LibraryRegistry.mountFolder(root.url), rootURL: root.url,
-            database: try LibraryDatabase.inMemory(), thumbnailDirectory: store.url.appendingPathComponent("thumbs"))
+            database: try LibraryDatabase.inMemory(), thumbnailDirectory: store.url.appendingPathComponent("thumbs"),
+            analyzer: ColorOnlyAnalyzer())
     }
 
     private func indexed() async throws -> [Asset] {
@@ -94,7 +95,7 @@ import Testing
         })
         let colors = try await session.dominantColors(for: ids)
         for id in ids {
-            let ratios = colors[id]!.map(\.ratio)
+            let ratios = try #require(colors[id]).map(\.ratio)
             #expect(abs(ratios.reduce(0, +) - 1) < 0.05)
         }
         #expect(try await session.dominantColors(for: []).isEmpty)

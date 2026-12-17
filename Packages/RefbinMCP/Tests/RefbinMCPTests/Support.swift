@@ -76,7 +76,8 @@ final class LibraryFixture: @unchecked Sendable {
         outside = try TemporaryDirectory()
         session = LibrarySession(
             descriptor: try LibraryRegistry.mountFolder(root.url), rootURL: root.url,
-            database: try LibraryDatabase.inMemory(), thumbnailDirectory: store.url.appendingPathComponent("thumbs"))
+            database: try LibraryDatabase.inMemory(), thumbnailDirectory: store.url.appendingPathComponent("thumbs"),
+            analyzer: ColorOnlyAnalyzer())
     }
 
     func start() async throws {
@@ -240,4 +241,20 @@ final class MCPProcess: @unchecked Sendable {
     }
 
     func closeInput() throws { try input.fileHandleForWriting.close() }
+}
+
+/// Indexing analysis without Vision: dominant colours only. A fresh `swift test` process
+/// spends about 13 s loading the OCR model on its first image, longer than tests wait, while
+/// tests that only need colours (or inject their own analysis) finish in milliseconds.
+struct ColorOnlyAnalyzer: ImageAnalyzing {
+    func analyze(fileAt url: URL, format: SupportedFormat?) async -> ImageAnalysis? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return ImageAnalysis(ocrText: "", featurePrint: nil, colors: DominantColorExtractor.extract(from: image))
+    }
+
+    func featurePrint(fileAt url: URL) async -> FeatureVector? { nil }
+    func featurePrint(imageData: Data) async -> FeatureVector? { nil }
+    func removeBackground(fileAt url: URL) async -> CutoutOutcome { .unreadable }
+    func detectCodes(fileAt url: URL) async -> [DetectedCode]? { nil }
 }
