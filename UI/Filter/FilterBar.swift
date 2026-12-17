@@ -36,6 +36,13 @@ struct FilterBar: View {
 
             if model.quickFilter.isActive || model.similarityTarget != nil {
                 HStack(spacing: 12) {
+                    if model.analysisSettings.policy == .selectedFolders,
+                       model.quickFilter.color != nil || model.similarityTarget != nil {
+                        Label("Colors and similar images are only searched in analyzed folders.", systemImage: "info.circle")
+                            .foregroundStyle(.secondary)
+                            .font(.callout)
+                            .lineLimit(1)
+                    }
                     Spacer()
                     Button("Clear Filters") {
                         model.quickFilter = QuickFilter()

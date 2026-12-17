@@ -15,8 +15,12 @@ public enum MediaRenderer {
         switch format?.strategy ?? .quickLook {
         case .imageIO:
             // Fall back to QuickLook for odd files ImageIO refuses.
-            if let image = ThumbnailService.imageIOThumbnail(at: url, maxPixels: maxPixels) { return image }
-            return try await ThumbnailService.quickLookThumbnail(at: url, maxPixels: maxPixels)
+            @Sendable func render() async throws -> CGImage {
+                if let image = ThumbnailService.imageIOThumbnail(at: url, maxPixels: maxPixels) { return image }
+                return try await ThumbnailService.quickLookThumbnail(at: url, maxPixels: maxPixels)
+            }
+            guard isHuge(url) else { return try await render() }
+            return try await hugeDecodes.run(render)
         case .quickLook:
             return try await ThumbnailService.quickLookThumbnail(at: url, maxPixels: maxPixels)
         case .video:
@@ -34,6 +38,24 @@ public enum MediaRenderer {
             if let page = pdfPage(at: url, maxPixels: maxPixels) { return page }
             throw RenderError.unreadable
         }
+    }
+
+    // MARK: - Huge images
+
+    /// Images above this many pixels decode one at a time. JPEG, HEIC and PNG decode to a
+    /// thumbnail in ~30 MB whatever their size, but ImageIO reads an uncompressed TIFF or a
+    /// PSD whole: 430 MB for 108 megapixels, so a handful at once ran to gigabytes.
+    static let hugePixelCount = 40_000_000
+    private static let hugeDecodes = AsyncLimiter(limit: 1)
+
+    /// Reads only the header.
+    static func isHuge(_ url: URL) -> Bool {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int
+        else { return false }
+        return width * height > hugePixelCount
     }
 
     // MARK: - Video

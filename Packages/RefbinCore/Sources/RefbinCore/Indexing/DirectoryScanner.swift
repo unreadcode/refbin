@@ -20,6 +20,19 @@ struct ScanResult: Sendable {
     /// Every directory in the scope, including `scope` itself unless it is the root.
     var directories: [String]
     var files: [ScannedFile]
+    /// Directories that could not be listed and files whose attributes could not be read
+    /// (no permission, I/O errors on a flaky drive). What the library has under them is kept
+    /// as it is: not seeing a file there says nothing about whether it is gone.
+    var unreadable: [String] = []
+
+    /// Whether `path` is, or lies under, something the scan could not read.
+    func isUnreadable(_ path: String) -> Bool {
+        unreadable.contains { $0.isEmpty || path == $0 || path.hasPrefix($0 + "/") }
+    }
+}
+
+private final class UnreadableList: @unchecked Sendable {
+    var urls: [URL] = []
 }
 
 /// Walks a library directory tree. Hidden entries (including `.refbin`) and package
@@ -36,42 +49,67 @@ enum DirectoryScanner {
 
         var directories: [String] = scope.isEmpty ? [] : [scope]
         var files: [ScannedFile] = []
+        let failures = UnreadableList()
+        let rootPrefix = rootURL.path.hasSuffix("/") ? rootURL.path : rootURL.path + "/"
+        func relativePath(_ url: URL) -> String? {
+            let path = url.path
+            if path + "/" == rootPrefix { return "" }
+            guard path.hasPrefix(rootPrefix) else { return nil }
+            return String(path.dropFirst(rootPrefix.count))
+        }
+
+        // The enumerator reports nothing at all when the scope itself cannot be opened.
+        guard DirectoryScanner.canList(scopeURL) else {
+            return ScanResult(scope: scope, directories: directories, files: [], unreadable: [scope])
+        }
 
         guard let enumerator = FileManager.default.enumerator(
             at: scopeURL,
             includingPropertiesForKeys: keys,
             options: [.skipsHiddenFiles, .skipsPackageDescendants],
-            errorHandler: { _, _ in true }
+            errorHandler: { url, _ in
+                failures.urls.append(url)
+                return true
+            }
         ) else {
-            return ScanResult(scope: scope, directories: [], files: [])
+            return ScanResult(scope: scope, directories: directories, files: [], unreadable: [scope])
         }
 
-        let rootPrefix = rootURL.path.hasSuffix("/") ? rootURL.path : rootURL.path + "/"
-
         for case let url as URL in enumerator {
-            let values = try? url.resourceValues(forKeys: Set(keys))
             // Not `standardizedFileURL`: it strips `/private` and would break the prefix match.
-            let path = url.path
-            guard path.hasPrefix(rootPrefix) else { continue }
-            let relative = String(path.dropFirst(rootPrefix.count))
+            guard let relative = relativePath(url) else { continue }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else {
+                failures.urls.append(url)
+                continue
+            }
 
-            if values?.isDirectory == true {
+            if values.isDirectory == true {
                 directories.append(relative)
                 continue
             }
-            guard values?.isRegularFile == true, let format = SupportedFormat.forURL(url) else { continue }
+            guard values.isRegularFile == true, let format = SupportedFormat.forURL(url) else { continue }
 
             files.append(ScannedFile(
                 relativePath: relative,
                 fileName: url.lastPathComponent,
                 format: format,
-                fileSize: Int64(values?.fileSize ?? 0),
-                createdAt: values?.creationDate,
-                modifiedAt: values?.contentModificationDate ?? Date(timeIntervalSince1970: 0),
-                fileIdentifier: values?.fileIdentifier.map { Int64(bitPattern: $0) }
+                fileSize: Int64(values.fileSize ?? 0),
+                createdAt: values.creationDate,
+                modifiedAt: values.contentModificationDate ?? Date(timeIntervalSince1970: 0),
+                fileIdentifier: values.fileIdentifier.map { Int64(bitPattern: $0) }
             ))
         }
-        return ScanResult(scope: scope, directories: directories, files: files)
+        let unreadable = failures.urls.compactMap(relativePath)
+        return ScanResult(scope: scope, directories: directories, files: files, unreadable: unreadable)
+    }
+
+    /// Whether the directory can be opened for listing. `fileExists` is not enough: a folder
+    /// the app may not read (a removable volume it has no permission for, say) exists but
+    /// lists as empty, which would look like every file in it was deleted.
+    static func canList(_ url: URL) -> Bool {
+        guard let dir = opendir(url.path) else { return false }
+        closedir(dir)
+        return true
     }
 }
 

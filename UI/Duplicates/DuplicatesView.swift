@@ -52,6 +52,10 @@ struct DuplicatesView: View {
                 Label("Still analyzing \(model.summary.pendingAnalysisCount) items", systemImage: "hourglass")
                     .foregroundStyle(.secondary)
                     .font(.callout)
+            } else if kind == .similar, model.analysisSettings.policy == .selectedFolders {
+                Label("Only analyzed folders are compared.", systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+                    .font(.callout)
             }
         }
         .padding(.horizontal, 16)

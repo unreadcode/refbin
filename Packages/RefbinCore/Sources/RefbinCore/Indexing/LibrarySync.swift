@@ -54,7 +54,7 @@ enum LibrarySync {
         for asset in existing { existingByPath[asset.relativePath] = asset }
         let scannedByPath = Dictionary(scan.files.map { ($0.relativePath, $0) }, uniquingKeysWith: { a, _ in a })
 
-        let vanished = existing.filter { scannedByPath[$0.relativePath] == nil }
+        let vanished = existing.filter { scannedByPath[$0.relativePath] == nil && !scan.isUnreadable($0.relativePath) }
         let added = scan.files.filter { existingByPath[$0.relativePath] == nil }
         try AssetTombstone.purgeExpired(db, now: now)
 
@@ -176,7 +176,8 @@ enum LibrarySync {
         }
 
         // Remove folders that disappeared (after assets, so nothing points at them).
-        for (path, id) in folderIDs where isInScope(path, scan.scope) && !scannedDirectories.contains(path) {
+        for (path, id) in folderIDs where isInScope(path, scan.scope) && !scannedDirectories.contains(path)
+            && !scan.isUnreadable(path) {
             if try Folder.deleteOne(db, key: id) {
                 changes.foldersRemoved += 1
             }

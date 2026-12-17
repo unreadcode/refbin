@@ -1961,6 +1961,22 @@
         }
       }
     },
+    "Colors and similar images are only searched in analyzed folders.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色和相似图片只在已分析的文件夹中查找。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顏色和相似圖片只在已分析的檔案夾中尋找。"
+          }
+        }
+      }
+    },
     "Colors in the Selection": {
       "localizations": {
         "zh-Hans": {
@@ -5457,6 +5473,22 @@
         }
       }
     },
+    "Only analyzed folders are compared.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只比较已分析的文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只比較已分析的檔案夾。"
+          }
+        }
+      }
+    },
     "Only folders I choose": {
       "localizations": {
         "zh-Hans": {
@@ -6849,6 +6881,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要 API 權杖"
+          }
+        }
+      }
+    },
+    "Rescan Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新扫描资源库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新掃描資源庫"
           }
         }
       }

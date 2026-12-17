@@ -161,11 +161,11 @@ actor LibraryIndexer {
         requestScan(scope: pendingScope ?? "")
     }
 
-    /// Whether the library folder is there (its volume mounted). Checked before trusting a
-    /// scan or a read failure, which on an unplugged drive say nothing about the files.
+    /// Whether the library folder is there (its volume mounted) and may be read. Checked
+    /// before trusting a scan or a read failure, which on an unplugged drive, or one the app
+    /// has lost permission for, say nothing about the files.
     static func isReachable(_ rootURL: URL) -> Bool {
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: rootURL.path, isDirectory: &isDirectory) && isDirectory.boolValue
+        DirectoryScanner.canList(rootURL)
     }
 
     private func nearestExistingDirectory(_ relative: String) -> String {

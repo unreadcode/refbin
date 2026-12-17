@@ -28,6 +28,8 @@ struct AppCommands: Commands {
             Button("Import from Clipboard") { model.importFromClipboard() }
                 .keyboardShortcut("v", modifiers: [.command, .shift])
                 .disabled(model.session == nil)
+            Button("Rescan Library") { model.rescanLibrary() }
+                .disabled(model.session == nil)
             Divider()
             Button("Batch Rename…") { model.activeSheet = .batchRename }
                 .keyboardShortcut("r", modifiers: [.command, .option])

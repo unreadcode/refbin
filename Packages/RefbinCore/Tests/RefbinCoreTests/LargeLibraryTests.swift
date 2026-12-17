@@ -86,6 +86,43 @@ import Testing
         #expect(try await session.tagNames(for: [first])[first] == ["keep"])
     }
 
+    /// A folder the app may not read lists as empty; that must not count as its files being
+    /// deleted, neither for one subfolder nor for the whole library (a removable volume the
+    /// app has no permission for).
+    @Test func keepsWhatItCannotRead() async throws {
+        let before = try await indexed(6)
+        defer { Task { [session] in await session.stop() } }
+        let fm = FileManager.default
+        let album0 = root.url.appendingPathComponent("album0")
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: album0.path) }
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.url.path) }
+        let tagged = try #require(before.first { $0.relativePath.hasPrefix("album0/") }?.id)
+        try await session.setTags(["keep"], for: [tagged])
+        let folders = try await session.folderTree().count
+
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: album0.path)
+        _ = try root.writePNG("album1/new.png")
+        await session.rescan()
+        #expect(await eventually { (try? await session.assets(matching: AssetQuery()).count) == 7 })
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(try await session.assets(matching: AssetQuery()).count == 7)
+        #expect(try await session.folderTree().count == folders)
+
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: root.url.path)
+        await session.rescan()
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(try await session.assets(matching: AssetQuery()).count == 7)
+
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.url.path)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: album0.path)
+        await session.rescan()
+        try await Task.sleep(for: .milliseconds(800))
+        let after = try await session.assets(matching: AssetQuery())
+        #expect(after.count == 7)
+        #expect(Set(before.compactMap(\.id)).isSubset(of: Set(after.compactMap(\.id))))
+        #expect(try await session.tagNames(for: [tagged])[tagged] == ["keep"])
+    }
+
     /// The basic index: no analysis and no pre-rendered thumbnails until a folder is turned on.
     @Test func analysesOnlyTurnedOnFolders() async throws {
         try await session.writer.write { db in try AnalysisScope.setPolicy(.selectedFolders, db) }

@@ -9,6 +9,13 @@ extension AppModel {
 
     func findSimilar(to id: AssetID) {
         guard let asset = assets.first(where: { $0.id == id }) ?? selectedAssets.first(where: { $0.id == id }) else { return }
+        // Not analysed yet (the basic index of a big library): read this one image now
+        // rather than rank against a feature print it does not have.
+        if asset.analysisState != .ready, let session {
+            selectedAssetIDs = [id]
+            searchSimilar(toFileAt: session.fileURL(for: asset))
+            return
+        }
         closeViewer()
         if sidebarSelection == .duplicates || sidebarSelection == .trash {
             sidebarSelection = .all

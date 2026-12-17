@@ -65,4 +65,11 @@ extension AppModel {
             }
         }
     }
+
+    /// Walks the whole library folder again. File-system events miss changes made by another
+    /// computer on a network share, or while a drive was attached elsewhere.
+    func rescanLibrary() {
+        guard let session else { return }
+        Task { await session.rescan() }
+    }
 }
