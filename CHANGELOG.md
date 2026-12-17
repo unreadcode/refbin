@@ -14,6 +14,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+让 AI 助手放心整理素材：谁改了什么都有记录，改错了一键撤销。
+
+### 新增
+
+- 操作记录（编辑 › 显示操作记录，⌘Y）：对标签、评分、备注、来源网址、文件名和废纸篓的每一次
+  改动都会记下改动前后的值，并注明是谁做的：你自己、插件、AI 助手（显示 Claude、Cursor 等客户端
+  名称）还是其他 App。可以按来源筛选，逐张查看改了哪些标签、评分从几星变成几星。
+- 整批撤销：任何一批改动都可以一键撤销。撤销之后又被改过的图片保持不变，不会覆盖你后来的修改；
+  撤销本身也能再撤销。重命名标签和删除标签同样可以撤销。
+- ⌘Z 撤销你在主窗口里的上一次改动。
+
+### AI 与扩展
+
+- MCP 新工具 `update_assets`：一次给最多 500 个项目做同样的修改，在操作记录里只算一条，便于
+  检查和撤销。本地 REST API 对应新增 `item/updateMany`。
+
+操作记录保留 90 天。
+
+---
+
+Let AI assistants tidy your library with confidence: every change is recorded with who made it,
+and a wrong batch is undone in one click.
+
+### Added
+
+- History (Edit › Show History, ⌘Y): every change to tags, ratings, notes, source URLs, file
+  names and the trash is recorded with its values before and after, and with who made it: you,
+  a plugin, an AI assistant (named after its client, such as Claude or Cursor) or another app.
+  Filter by source and see, item by item, which tags were added or removed and how ratings
+  changed.
+- Undo a whole batch in one click. Items changed again since are left as they are, so your
+  later edits are never overwritten, and an undo can itself be undone. Renaming and deleting
+  tags can be undone too.
+- ⌘Z undoes your last change in the main window.
+
+### AI and extensions
+
+- New MCP tool `update_assets` makes the same change to up to 500 items as one History entry,
+  easy to review and undo. The Local REST API gains `item/updateMany`.
+
+History is kept for 90 days.
+
 ## [1.0.0] - 2026-12-14
 
 Refbin 的第一个公开版本：一个原生的 Mac 素材库，用来收集图片、视频、字体等各种参考资料。
@@ -128,5 +172,6 @@ Measured on an Apple M4 Mac with a Release build:
 - 1–5 ms to search the text of 20,000 items; colour and similarity queries in about 20 ms.
 - 7 s to index 10,000 files, including checksums and thumbnails.
 
-[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/unreadcode/Refbin/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/unreadcode/Refbin/releases/tag/v1.0.0

@@ -6,7 +6,7 @@ import System
 /// Builds and runs the refbin-mcp server over stdio.
 public enum RefbinMCPServer {
     public static let name = "refbin"
-    public static let version = "1.0.0"
+    public static let version = "1.1.0"
 
     public static func make(client: RefbinAPIClient) async -> Server {
         let server = Server(
