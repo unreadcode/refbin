@@ -31,6 +31,9 @@ actor LibraryIndexer {
     private var drainWaiters: [CheckedContinuation<Void, Never>] = []
     private var metadataTask: Task<Void, Never>?
     private var analysisTask: Task<Void, Never>?
+    /// Set when a pass was asked for while one was running: new work may have arrived after
+    /// the running pass last looked, so it checks again when it ends even if it got nowhere.
+    private var analysisRequestedWhileRunning = false
     /// Bumped whenever the running analysis pass is replaced, so the old one's finish is ignored.
     private var analysisGeneration = 0
     private var isPaused = false
@@ -259,7 +262,11 @@ actor LibraryIndexer {
     }
 
     private func startAnalysisPassIfNeeded() {
-        guard analysisTask == nil, metadataTask == nil else { return }
+        guard analysisTask == nil, metadataTask == nil else {
+            if analysisTask != nil { analysisRequestedWhileRunning = true }
+            return
+        }
+        analysisRequestedWhileRunning = false
         guard Self.isReachable(rootURL) else { return waitForRoot() }
         let generation = analysisGeneration
         let pass = AnalysisPass(onlyQueued: isPaused, focus: focusFolder)
@@ -275,8 +282,11 @@ actor LibraryIndexer {
         analysisTask = nil
         guard Self.isReachable(rootURL) else { return waitForRoot() }
         // A pass that got nowhere (every image it tried failed to save) is not retried at
-        // once, or it would spin; the next change to the library starts it again.
-        guard progressed else { return }
+        // once, or it would spin; the next change to the library starts it again. Unless that
+        // change came while it ran: then its request was turned away and must be honoured now.
+        let requested = analysisRequestedWhileRunning
+        analysisRequestedWhileRunning = false
+        guard progressed || requested else { return }
         let onlyQueued = isPaused
         Task { [writer] in
             let remaining = (try? await writer.read { db in try Self.pendingAnalysisCount(db, onlyQueued: onlyQueued) }) ?? 0
