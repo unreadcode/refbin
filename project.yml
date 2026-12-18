@@ -48,8 +48,8 @@ targets:
         CFBundleLocalizations: [en, zh-Hans, zh-Hant]
         CFBundleDisplayName: Refbin
         CFBundleName: Refbin
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "4"
         LSApplicationCategoryType: public.app-category.graphics-design
         LSMinimumSystemVersion: "14.0"
         NSHumanReadableCopyright: "Copyright © 2026 Refbin contributors. GPL-3.0."
@@ -82,8 +82,8 @@ targets:
         CFBundleDisplayName: Refbin Analyzer
         CFBundleName: RefbinAnalyzer
         CFBundlePackageType: XPC!
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "4"
         LSMinimumSystemVersion: "14.0"
         XPCService:
           ServiceType: Application

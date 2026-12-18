@@ -14,6 +14,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
+上万个文件夹也能流畅浏览；每个资源库可以分别决定分析哪些内容，随时暂停。
+
+### 新增
+
+- 侧边栏可以按名称筛选文件夹，匹配的文件夹连同上级一起显示。
+- 设置新增「分析」页（资源库切换菜单里也有）：每个资源库单独设置图内文字识别（关闭、快速、精准）、
+  以图搜图与视觉查重、主色调。关掉某项立即停止，已有结果保留；重新开启后只补齐还没做过的图片。
+- 左下角进度旁边新增暂停按钮：暂停后不再索引和分析，CPU 和磁盘读写马上停下来。
+- 文件夹和图片的右键菜单新增「立即分析」：只建了基础索引或已暂停时也能用，排在最前面。
+- 正在浏览的文件夹优先分析。
+
+### 改进
+
+- 大资源库的门槛从 5 万张降到 1 万张；只建了基础索引时，左下角可以一键分析全部图片。
+
+### 修复
+
+- 有上万个文件夹时，侧边栏让界面持续卡顿：切换文件夹慢、画廊滚不动、缩略图迟迟不出来。
+- 大照片（JPEG、PNG、HEIC）的缩略图一张一张慢慢出来。现在只有会整张读入内存的格式（TIFF、PSD 等）
+  才逐张处理。
+
+---
+
+Folder trees with tens of thousands of folders browse smoothly, and each library chooses what it
+analyses and can pause at any time.
+
+### Added
+
+- Filter the sidebar's folders by name; matches are shown with the folders above them.
+- Settings › Analysis, also in the library menu, sets for each library: text in images (off, fast
+  or accurate), similar images and visual duplicates, and dominant colours. Turning one off stops
+  it at once and keeps what was found; turning it back on only fills in the images without it.
+- A pause button beside the progress at the bottom left stops indexing and analysis, so the CPU
+  and disk go quiet straight away.
+- Analyze Now in the folder and image menus runs first, even with a basic index or while paused.
+- The folder you are browsing is analysed before the others.
+
+### Changed
+
+- Libraries of 10 000 images or more (was 50 000) start with a basic index, and the bottom left
+  offers to analyse every image.
+
+### Fixed
+
+- With tens of thousands of folders the sidebar kept the window busy: switching folders lagged,
+  the gallery would not scroll and thumbnails were slow to appear.
+- Thumbnails of large photos (JPEG, PNG, HEIC) appeared one by one. Only formats read whole into
+  memory, such as TIFF and PSD, are still processed one at a time.
+
 ## [1.1.1] - 2026-12-18
 
 大库和外接盘不再卡死：十几万张图的 U 盘也能流畅浏览，占用的空间也小得多。
@@ -220,7 +271,8 @@ Measured on an Apple M4 Mac with a Release build:
 - 1–5 ms to search the text of 20,000 items; colour and similarity queries in about 20 ms.
 - 7 s to index 10,000 files, including checksums and thumbnails.
 
-[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/unreadcode/Refbin/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/unreadcode/Refbin/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/unreadcode/Refbin/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/unreadcode/Refbin/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/unreadcode/Refbin/releases/tag/v1.0.0
